@@ -1,16 +1,21 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="es">
   <head>
     <meta charset="UTF-8" />
     <base href="/sustantivos-publicos/" />
-    <link rel="icon" type="image/svg+xml" href="/sustantivos-publicos/vite.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Sustantivos Públicos</title>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap" rel="stylesheet">
-    <script type="module" crossorigin src="/sustantivos-publicos/assets/index-BmjnfmFO.js"></script>
-    <link rel="stylesheet" crossorigin href="/sustantivos-publicos/assets/index-hXYjB7A2.css">
+    <script type="text/javascript">
+      var path = window.location.pathname;
+      var base = "/sustantivos-publicos/";
+      if (path.startsWith(base)) {
+        var route = path.slice(base.length) || "/";
+        window.location.replace(base + "index.html?__path=" + encodeURIComponent(route));
+      } else {
+        window.location.replace(base + "index.html");
+      }
+    </script>
   </head>
   <body>
-    <div id="root"></div>
+    Redirecting...
   </body>
 </html>
