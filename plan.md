@@ -19,7 +19,7 @@ Plataforma web interactiva y participativa que convierte un archivo personal de 
 
 ### Arquitectura de vistas
 1. **Vista pública del archivo** (home): palabras flotantes sin orden, selector de criterio, formación de grupos e hiper-imágenes.
-2. **Formulario público de carga**: nombre, ubicación, foto, categoría opcional.
+2. **Formulario público de carga**: foto, sustantivo, barrio, categoría visual, nombre y email (en ese orden).
 3. **Panel de moderación** (privado): listar pendientes, aprobar/descartar.
 4. **Vista de detalle de palabra** (modal): se abre como superposición sobre `Archivo` o `BarrioView`, sin recargar ni cambiar la URL. Muestra imagen, título, barrio, categoría visual y quién la subió. Cierre con × o clic fuera del recuadro.
 
@@ -29,9 +29,10 @@ Plataforma web interactiva y participativa que convierte un archivo personal de 
 - `/ubicacion` → Archivo con criterio "Ubicación"
 - `/ubicacion/:barrio` → Vista de palabras de un barrio
 - `/a-z` → Archivo con criterio "A-Z"
+- `/a-z/:letra` → Vista de palabras de una letra
 - `/aspecto` → Archivo con criterio "Aspecto"
-- `/visitantes` → Archivo con criterio "Visitantes"
-- `/cargar` → Formulario público de carga
+- `/aspecto/:categoria` → Vista de palabras de una categoría visual
+- `/aportar` → Formulario público de carga (antes `/cargar`)
 - `/moderar` → Panel de moderación
 - `*` → Redirect a `/todos`
 
@@ -42,7 +43,6 @@ Plataforma web interactiva y participativa que convierte un archivo personal de 
 | Ubicación | `barrio` | `/ubicacion` |
 | A-Z | `alfabeto` | `/a-z` |
 | Aspecto | `visual` | `/aspecto` |
-| Visitantes | `visitantes` | `/visitantes` |
 
 ### Detalle de palabra como modal (no ruta independiente)
 - `WordDetail` se invoca como componente embebido en `Archivo.jsx` y `BarrioView.jsx` mediante props `word`, `words` y `onClose`.
@@ -85,7 +85,7 @@ Se detectó que el navegador crasheaba en mobile al cargar `/ubicacion` y la Hom
 ### Fase 1 — Fundamentos (1-2 semanas)
 - [ ] Definir esquema de BD y crear proyecto Supabase.
 - [ ] Configurar autenticación para panel de moderación (admin).
-- [ ] Estructurar rutas en React: `/`, `/cargar`, `/admin`.
+- [ ] Estructurar rutas en React: `/`, `/aportar`, `/admin`.
 - [ ] Migrar datos iniciales (200 palabras) a la BD.
 
 ### Fase 2 — Formulario y moderación (1 semana)
@@ -119,7 +119,56 @@ Se detectó que el navegador crasheaba en mobile al cargar `/ubicacion` y la Hom
 - **Moderación manual**: puede escalar; considerar filtros automáticos básicos.
 - **Almacenamiento de fotos**: definir cuotas y compresión.
 
-## 6. Próximos pasos inmediatos
+## 7. Decisiones de sesión — Agrupamiento por letra y categoría visual
+
+### Criterio "A-Z" (`/a-z`)
+- Las palabras se agrupan por letra inicial del sustantivo (ej: todas las que empiezan con A, todas con B, etc.).
+- Slots fijos: máximo 15 palabras por letra, rotación una a la vez cada 5 segundos (mismo patrón que `/ubicacion`).
+- Cada grupo de letra es clickeable y navega a `/a-z/:letra`.
+- Página `LetraView.jsx`: muestra todas las palabras de una letra específica, con botón "← Volver" y título fijos arriba.
+
+### Criterio "Aspecto" (`/aspecto`)
+- Las palabras se agrupan por `categoriaVisual` (ej: estencil, luminoso, manuscrito, etc.).
+- Slots fijos: máximo 15 palabras por categoría, rotación una a la vez cada 5 segundos.
+- Cada grupo de categoría es clickeable y navega a `/aspecto/:categoria`.
+- Página `CategoriaView.jsx`: muestra todas las palabras de una categoría específica, con botón "← Volver" y título fijos arriba.
+
+### Ruta `/visitantes` eliminada
+- Se eliminó completamente la ruta `/visitantes`, su entrada en `CriterionSelector.jsx` y todas las referencias en el código.
+
+### Comportamiento de scroll
+- Al entrar a una vista interna (`/ubicacion/:barrio`, `/a-z/:letra`, `/aspecto/:categoria`) se guarda `window.scrollY` en `sessionStorage` desde `WordCloud.jsx`.
+- Al volver con el botón "← Volver", `Archivo.jsx` restaura el scroll guardado desde `sessionStorage`.
+- Al hacer click en el `CriterionSelector` (cualquier criterio, incluso el mismo activo), se hace `window.scrollTo(0, 0)` para mostrar la grilla desde arriba.
+
+### Header fijo en vistas internas
+- Las vistas internas (`BarrioView`, `LetraView`, `CategoriaView`) tienen un header fijo con `position: fixed` que contiene: `CriterionSelector` + botón "← Volver" + título del grupo.
+- El orden visual es: Navbar → CriterionSelector → Volver + título → grilla de palabras.
+- No hay separación visual entre el CriterionSelector y el header de volver+título (quedó pegado).
+- padding-top del `<main>` en vistas internas: `pt-52` (mobile), `sm:pt-72` (desktop).
+- padding-top del `<main>` en `Archivo.jsx`: `pt-32 sm:pt-40` (sin cambios).
+
+### Bordes eliminados
+- Se quitó el borde `border border-gray-100` del contenedor principal de `WordCloud.jsx`.
+- El footer de `Archivo.jsx` y el `CriterionSelector` conservan sus bordes originales (`border-t border-b border-gray-200`).
+
+## 8. Próximos pasos inmediatos
 1. Crear proyecto Supabase y esquema inicial.
 2. Implementar rutas y formulario.
 3. Cargar las 200 palabras iniciales.
+
+## 9. Decisiones de sesión — Formulario público de carga (`/aportar`)
+
+- **Ruta**: `/aportar` → `UploadForm.jsx`. Formulario público para que los visitantes aporten sustantivos encontrados en las calles de CABA.
+- **Título**: "Aportá una palabra" (con tilde, centrado). Se eliminó el subtítulo.
+- **Orden de campos**: 1. Foto, 2. Sustantivo, 3. Barrio, 4. Categoría visual, 5. Nombre, 6. Email.
+- **Foto**: dos botones horizontales ("Desde la galería" y "Tomar foto") con iconos SVG minimalistas estilo editorial (trazo 1.5px, gris-600, hover negro). `capture="environment"` para cámara trasera en móvil. Los inputs de archivo usan `sr-only` en lugar de `hidden`. Vista previa centrada con botón "Quitar foto" (X roja en círculo rojo, esquina superior derecha tocando la esquina de la foto).
+- **Barrio**: 24 barrios de CABA ordenados alfabéticamente. Sin opción "Otro". Desplegable buscable con filtro en tiempo real. Se cierra al seleccionar un barrio o al hacer clic fuera. Se eliminó el botón "Usar mi ubicación actual".
+- **Categoría visual**: chips predefinidos (estencil, luminoso, manuscrito, imprenta mayúscula, cursiva, sobre vidrio, relieve) + chip "otro" con input de texto libre. Las opciones se derivan dinámicamente de `mockWords.js` (`new Set(mockWords.map(w => w.categoriaVisual)).sort()`).
+- **Validación**: mensajes en español bajo cada campo con `role="alert"`, `aria-invalid` en inputs con error, `htmlFor` asociado a cada input. Email opcional. Campos obligatorios marcados con `*`.
+- **Nombre**: placeholder "Ej: Julian F.". Email placeholder: "ejemplo@correo.com".
+- **Navbar**: se reutiliza el componente `Navbar` principal. El `<main>` lleva `pt-20 sm:pt-24` para que el Navbar fijo no tape el formulario.
+- **Espaciado**: separación entre "← Volver al archivo" y el título (`mb-6 sm:mb-8`). Título con mayor margen superior.
+- **Ancho en desktop**: `max-w-md sm:max-w-xl lg:max-w-2xl`, padding interno `p-4 sm:p-6 lg:p-8`.
+- **Pantalla de éxito**: título "¡Gracias!". Botón "Aportar otra palabra" usa `window.location.href` para recargar completamente la página. Botón "Ver el archivo" navega a `/`. Botones con `px-4 sm:px-6 lg:px-8` y separación `gap-4 sm:gap-6 lg:gap-8` en desktop.
+- **Accesibilidad**: `htmlFor` en labels, `aria-invalid` en inputs con error, `role="alert"` en mensajes, `aria-label` en inputs de archivo.

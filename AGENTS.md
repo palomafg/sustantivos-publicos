@@ -26,26 +26,64 @@ El proyecto crasheaba en mobile al cargar `/ubicacion` y la Home por exceso de i
 
 ## Archivos clave
 - `src/` — componentes React.
-- `src/components/WordSlot.jsx` — slot con crossfade para vista de barrio (`/ubicacion`).
+- `src/components/WordSlot.jsx` — slot con crossfade para vista de barrio (`/ubicacion`) y grupos por letra/categoría.
 - `src/components/HomeSlot.jsx` — slot con crossfade para la Home (`/`).
 - `src/components/LazyImage.jsx` — imagen lazy que nunca deja src en undefined.
+- `src/pages/BarrioView.jsx` — vista de palabras de un barrio (`/ubicacion/:barrio`).
+- `src/pages/LetraView.jsx` — vista de palabras de una letra (`/a-z/:letra`).
+- `src/pages/CategoriaView.jsx` — vista de palabras de una categoría visual (`/aspecto/:categoria`).
 - `plan.md` — plan de desarrollo.
+- `design.md` — decisiones de diseño visual y UX.
 
 ## Decisiones de sesión — WordDetail como modal sobre la misma página
-- **WordDetail solo como modal**: se eliminó la ruta `/palabra/:id` y su uso como página independiente. `WordDetail` siempre se abre como superposición sobre la misma vista (`Archivo` o `BarrioView`), sin recargar ni cambiar la URL. Al cerrar, solo se pone `selectedWordId = null`.
+- **WordDetail solo como modal**: se eliminó la ruta `/palabra/:id` y su uso como página independiente. `WordDetail` siempre se abre como superposición sobre la misma vista (`Archivo`, `BarrioView`, `LetraView` o `CategoriaView`), sin recargar ni cambiar la URL. Al cerrar, solo se pone `selectedWordId = null`.
 - **Eliminado fallback de navegación**: se quitó `useParams`, `useNavigate` y `mockWords` de `WordDetail.jsx`. También se eliminó el `navigate('/palabra/${word.id}')` que quedaba como fallback en `WordItem.jsx` cuando no se pasa `onSelect`.
-- **Página base siempre renderizada**: en `Archivo.jsx` y `BarrioView.jsx` se eliminaron los condicionales `{!selectedWord && ...}` alrededor de `Navbar`, `CriterionSelector`, `WordCloud` y `footer`. Todos siguen visibles detrás del modal (atenuados por el overlay oscuro).
+- **Página base siempre renderizada**: en `Archivo.jsx`, `BarrioView.jsx`, `LetraView.jsx` y `CategoriaView.jsx` se eliminaron los condicionales `{!selectedWord && ...}` alrededor de `Navbar`, `CriterionSelector`, `WordCloud` y `footer`. Todos siguen visibles detrás del modal.
 - **Overlay del modal**: `bg-black/30 backdrop-blur-sm` con `z-[99]`, sobre el contenido de página base pero debajo del recuadro blanco (`z-[100]`). Hacer clic fuera del recuadro cierra el modal.
-- **CriterionSelector flotante**: se mueve dentro de un `<div fixed>` debajo del `Navbar`, con bordes gris claro arriba/abajo (`border-t border-b border-gray-200`), fondo blanco semi-transparente (`bg-white/95 backdrop-blur`) y centrado verticalmente (`items-center`). El `<main>` lleva `pt-32 sm:pt-40` para que el contenido no quede oculto debajo del selector flotante.
-- **Espaciado selector ↔ WordCloud**: `mt-0.5 sm:mt-1`.
+- **CriterionSelector flotante**: se mueve dentro de un `<div fixed>` debajo del `Navbar`, con bordes gris claro arriba/abajo (`border-t border-b border-gray-200`), fondo blanco semi-transparente (`bg-white/95 backdrop-blur`) y centrado verticalmente (`items-center`).
+- **Espaciado selector ↔ WordCloud**: `mt-0.5 sm:mt-1` en `Archivo.jsx`.
 - **Orden aleatorio persistente para "Todos"**: en `WordCloud.jsx` el orden aleatorio de la grilla "Todos" se genera una sola vez y se guarda en `localStorage` bajo la clave `sustantivos-orden-todos`. Persiste hasta que el usuario borre la memoria del navegador.
-- **Rutas profundas en GitHub Pages**: se agregó `docs/404.html` como copia de `docs/index.html` y un script `postbuild` en `package.json` que lo regenera tras cada `npm run build`. Esto permite acceder directo a rutas como `/todos`, `/ubicacion`, `/ubicacion/:barrio`, `/a-z`, `/aspecto` sin error 404.
+- **Rutas profundas en GitHub Pages**: se agregó `docs/404.html` como copia de `docs/index.html` y un script `postbuild` en `package.json` que lo regenera tras cada `npm run build`. Esto permite acceder directo a rutas como `/todos`, `/ubicacion`, `/ubicacion/:barrio`, `/a-z`, `/a-z/:letra`, `/aspecto`, `/aspecto/:categoria` sin error 404.
 - **Link "archivo colectivo" en WordDetail**: lleva a la home (`/`).
 - **Nuevas rutas del archivo**:
   - `/todos` → Archivo con criterio "Todos"
   - `/ubicacion` → Archivo con criterio "Ubicación"
   - `/ubicacion/:barrio` → Vista de barrio
   - `/a-z` → Archivo con criterio "A-Z"
+  - `/a-z/:letra` → Vista de palabras de una letra
   - `/aspecto` → Archivo con criterio "Aspecto"
-  - `/visitantes` → Archivo con criterio "Visitantes"
+  - `/aspecto/:categoria` → Vista de palabras de una categoría visual
+  - `/aportar` → Formulario público de carga (antes `/cargar`)
+  - `/moderar` → Panel de moderación
   - `*` → redirect a `/todos`
+  - (Ruta `/visitantes` eliminada completamente)
+
+## Decisiones de sesión — Vistas internas (barrio, letra, categoría)
+- **Header fijo en vistas internas**: `BarrioView`, `LetraView` y `CategoriaView` tienen un header con `position: fixed` que contiene: `CriterionSelector` + botón "← Volver" + título del grupo, pegados sin separación.
+- **Orden visual**: Navbar → CriterionSelector → Volver + título → grilla de palabras.
+- **padding-top del `<main>` en vistas internas**: `pt-52` (mobile), `sm:pt-72` (desktop).
+- **padding-top del `<main>` en `Archivo.jsx`**: `pt-32 sm:pt-40` (sin cambios).
+- **Scroll al cambiar de grupo**: `window.scrollTo(0, 0)` al cambiar de barrio/letra/categoría en las vistas internas.
+- **Scroll al hacer click en CriterionSelector**: `window.scrollTo(0, 0)` en `handleChange` de `CriterionSelector.jsx` (incluye click en el mismo criterio activo).
+- **Restauración de scroll al volver**: `WordCloud.jsx` guarda `window.scrollY` en `sessionStorage` antes de navegar a una vista interna. `Archivo.jsx` lo restaura al montar mediante `useEffect`.
+- **CriterionSelector en vistas internas**: se usa sin `onChange` (solo navegación interna del componente), ya que no hay estado de criterio que mantener en esas vistas.
+
+## Decisiones de sesión — Bordes y espaciado
+- Se quitó el borde `border border-gray-100` del contenedor principal de `WordCloud.jsx` (sin borde gris alrededor del grid).
+- El footer de `Archivo.jsx` y el `CriterionSelector` conservan sus bordes originales (`border-t border-b border-gray-200`).
+- No hay margen extra entre el CriterionSelector y el header de volver+título en vistas internas (quedó pegado).
+
+## Decisiones de sesión — Formulario público de carga (`/aportar`)
+
+- **Ruta**: `/aportar` → `UploadForm.jsx`. Formulario público para que los visitantes aporten sustantivos encontrados en las calles de CABA.
+- **Título**: "Aportá una palabra" (con tilde, centrado). Se eliminó el subtítulo.
+- **Orden de campos**: 1. Foto, 2. Sustantivo, 3. Barrio, 4. Categoría visual, 5. Nombre, 6. Email.
+- **Foto**: dos botones horizontales ("Desde la galería" y "Tomar foto") con iconos SVG minimalistas estilo editorial (trazo 1.5px, gris-600, hover negro). `capture="environment"` para cámara trasera en móvil. Los inputs de archivo usan `sr-only` en lugar de `hidden` para que el navegador pueda activarlos. Vista previa centrada con botón "Quitar foto" (X roja en círculo rojo, esquina superior derecha tocando la esquina de la foto).
+- **Barrio**: 24 barrios de CABA ordenados alfabéticamente (Almagro, Balvanera, Barracas, Belgrano, Boedo, Caballito, Centro, Congreso, Floresta, La Boca, Liniers, Mataderos, Montserrat, Núñez, Palermo, Parque Patricios, Recoleta, Saavedra, San Telmo, Villa Crespo, Villa del Parque, Villa General Mitre, Villa Pueyrredón, Villa Urquiza). Sin opción "Otro". Desplegable buscable con filtro en tiempo real. Se cierra al seleccionar un barrio o al hacer clic fuera. Se eliminó el botón "Usar mi ubicación actual".
+- **Categoría visual**: chips predefinidos (estencil, luminoso, manuscrito, imprenta mayúscula, cursiva, sobre vidrio, relieve) + chip "otro" con input de texto libre.
+- **Validación**: mensajes en español bajo cada campo con `role="alert"`, `aria-invalid` en inputs con error, `htmlFor` asociado a cada input. Email opcional. Campos obligatorios marcados con `*`.
+- **Nombre**: placeholder "Ej: Julian F.". Email placeholder: "Ejemplo@correo.com".
+- **Navbar**: se reutiliza el componente `Navbar` principal (estilo `bg-white/95 backdrop-blur border-b z-50`). El `<main>` lleva `pt-20 sm:pt-24` para que el Navbar fijo no tape el formulario.
+- **Espaciado**: separación aumentada entre "← Volver al archivo" y el título (`mb-6 sm:mb-8`). Título centrado con mayor margen superior.
+- **Ancho en desktop**: `max-w-md sm:max-w-xl lg:max-w-2xl`, padding interno `p-4 sm:p-6 lg:p-8`.
+- **Pantalla de éxito**: título "¡Gracias!" (sin "Aporte registrado"). Texto: "Tu aporte quedó registrado y está pendiente de aprobación. Pronto será parte del archivo colectivo." Botón "Aportar otra palabra" usa `window.location.href` (recarga completa de la página, no `navigate`, ya que `navigate('/cargar')` no recarga si ya estás en esa ruta). Botón "Ver el archivo" navega a `/`. Botones con `px-4 sm:px-6 lg:px-8` y separación `gap-4 sm:gap-6 lg:gap-8` en desktop para que el texto no quede pegado a los bordes.

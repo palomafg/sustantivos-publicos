@@ -6,7 +6,7 @@ export function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false)
   const links = [
     { to: '/todos', label: 'Archivo' },
-    { to: '/cargar', label: 'Subir' },
+    { to: '/aportar', label: 'Aportá una palabra' },
     { to: '/moderar', label: 'Moderar' },
   ]
 

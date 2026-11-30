@@ -19,7 +19,7 @@ export default function App() {
         <Route path="/a-z/:letra" element={<LetraView />} />
         <Route path="/aspecto" element={<Archivo initialCriterion="visual" />} />
         <Route path="/aspecto/:categoria" element={<CategoriaView />} />
-        <Route path="/cargar" element={<UploadForm />} />
+        <Route path="/aportar" element={<UploadForm />} />
         <Route path="/moderar" element={<ModerationPanel />} />
         <Route path="/ubicacion/:barrio" element={<BarrioView />} />
         <Route path="*" element={<Navigate to="/todos" replace />} />
