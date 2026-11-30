@@ -7,6 +7,7 @@ export function Navbar() {
   const links = [
     { to: '/todos', label: 'Archivo' },
     { to: '/aportar', label: 'Aportá una palabra' },
+    { to: '/acercade', label: 'Acerca del archivo' },
     { to: '/moderar', label: 'Moderar' },
   ]
 
