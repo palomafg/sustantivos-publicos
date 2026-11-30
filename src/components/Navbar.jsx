@@ -13,7 +13,7 @@ export function Navbar() {
   const isActive = (to) => location.pathname === to || location.pathname === `/sustantivos-publicos${to}`
 
   return (
-    <nav className="fixed top-0 left-0 right-0 bg-white/95 backdrop-blur border-b border-gray-200 z-50 w-full pt-[10px]">
+    <nav className="fixed top-0 left-0 right-0 bg-white/95 backdrop-blur border-b border-gray-200 z-[999] w-full pt-[10px]">
       <div className="w-full px-3 sm:px-4 lg:px-6">
         <div className="flex items-center justify-between h-14 sm:h-16">
           {/* Título y subtítulo a la izquierda, uno encima del otro */}
