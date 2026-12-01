@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect, useCallback } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { Navbar } from './Navbar'
+import { supabase } from '../lib/supabase'
 
 /* ------------------------------------------------------------------ */
 /*  Datos de referencia                                               */
@@ -208,24 +209,56 @@ export function UploadForm() {
   /*  Envío                                                             */
   /* ------------------------------------------------------------------ */
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault()
     if (!validate()) return
 
     setSubmitting(true)
 
-    /* Simulación de envío al backend (próxima fase: Supabase) */
-    setTimeout(() => {
-      console.log('Aporte enviado:', {
-        ...form,
-        categoriaEfectiva:
-          form.categoriaVisual === 'otro' ? form.categoriaOtra : form.categoriaVisual,
-        foto: previewFile?.name,
+    try {
+      // 1. Subir la foto a Supabase Storage
+      const fileExt = previewFile.name.split('.').pop()
+      const fileName = `${Date.now()}-${Math.random().toString(36).slice(2)}.${fileExt}`
+      const filePath = `fotos/${fileName}`
+
+      const { error: uploadError } = await supabase.storage
+        .from('fotos-palabras')
+        .upload(filePath, previewFile)
+
+      if (uploadError) throw uploadError
+
+      const { data: urlData } = supabase.storage
+        .from('fotos-palabras')
+        .getPublicUrl(filePath)
+
+      const fotoUrl = urlData.publicUrl
+
+      // 2. Determinar categoría efectiva
+      const categoriaEfectiva =
+        form.categoriaVisual === 'otro' ? form.categoriaOtra : form.categoriaVisual
+
+      // 3. Insertar el aporte en la base de datos (estado pending)
+      const { error: dbError } = await supabase.from('submissions').insert({
+        sustantivo: form.sustantivo.trim(),
+        barrio: form.barrio,
+        categoria_visual: categoriaEfectiva,
+        categoria_otra: form.categoriaVisual === 'otro' ? form.categoriaOtra : null,
+        foto_url: fotoUrl,
+        nombre: form.nombre.trim(),
+        email: form.email.trim() || null,
+        status: 'pending',
       })
+
+      if (dbError) throw dbError
+
       setSubmitting(false)
       setSubmitted(true)
       window.scrollTo(0, 0)
-    }, 1200)
+    } catch (error) {
+      console.error('Error al enviar:', error)
+      alert('Hubo un error al enviar tu aporte. Intentalo de nuevo.')
+      setSubmitting(false)
+    }
   }
 
   /* ------------------------------------------------------------------ */

@@ -19,17 +19,34 @@ export function WordCloud({ words, criterion, onSelect }) {
   })
 
   const orderedWords = useMemo(() => {
-    const order = savedOrder || [...words].sort(() => Math.random() - 0.5).map((w) => w.id)
-    if (!savedOrder) {
+    // Si hay un orden guardado pero no incluye TODOS los IDs actuales,
+    // significa que se agregaron palabras nuevas (p. ej. tras aprobar un aporte)
+    // y hay que regenerar el orden para incluirlas.
+    let order = savedOrder
+    if (savedOrder && savedOrder.length > 0) {
+      const hasAllCurrentIds = words.every((w) => savedOrder.includes(w.id))
+      if (!hasAllCurrentIds) {
+        order = null
+        try {
+          localStorage.removeItem(STORAGE_KEY)
+        } catch {
+          // Ignorar errores
+        }
+        setSavedOrder(null)
+      }
+    }
+
+    const finalOrder = order || [...words].sort(() => Math.random() - 0.5).map((w) => w.id)
+    if (!order) {
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(order))
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(finalOrder))
       } catch {
         // Ignorar errores de localStorage
       }
-      setSavedOrder(order)
+      setSavedOrder(finalOrder)
     }
     const wordById = new Map(words.map((w) => [w.id, w]))
-    return order.map((id) => wordById.get(id)).filter(Boolean)
+    return finalOrder.map((id) => wordById.get(id)).filter(Boolean)
   }, [words, savedOrder])
 
   const isGrid = criterion === 'todos'

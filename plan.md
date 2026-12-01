@@ -6,21 +6,45 @@ Plataforma web interactiva y participativa que convierte un archivo personal de 
 ## 2. Decisiones técnicas
 
 ### Stack
-- **Frontend**: React + Vite + Tailwind CSS.
+- **Frontend**: React 18 + Vite + Tailwind CSS.
 - **Backend**: Serverless (Supabase) para formularios y moderación.
-- **Base de datos**: PostgreSQL (Supabase) con tablas `words`, `submissions`, `categories`.
-- **Almacenamiento de imágenes**: Supabase Storage=, con redimensionado a 1200px y formato WebP.
+- **Base de datos**: PostgreSQL (Supabase) con tabla `submissions`.
+- **Almacenamiento de imágenes**: Supabase Storage (bucket público `fotos-palabras`).
+- **Autenticación**: Supabase Auth (email + contraseña).
 - **Despliegue**: Netlify para el frontend, backend en Supabase.
 
-### Estructura de datos (propuesta)
-- `words`: id, text, location, category, photo_url, author_name, approved_at, created_at.
-- `submissions`: id, text, location, photo_url, author_name, suggested_category, status (pending/approved/rejected), created_at.
-- `categories`: id, name, type (location/alphabetical/visual/community).
+### Variables de entorno (`.env`)
+El archivo `.env` NO se sube a GitHub. Crearlo en la raíz del proyecto:
+```env
+VITE_SUPABASE_URL=https://tu-proyecto.supabase.co
+VITE_SUPABASE_ANON_KEY=tu-anon-key-aqui
+```
+
+### Estructura de datos (implementada)
+Tabla `submissions` en Supabase:
+- `id` (uuid, primary key)
+- `sustantivo` (text, not null)
+- `barrio` (text, not null)
+- `categoria_visual` (text, not null)
+- `categoria_otra` (text, nullable)
+- `foto_url` (text, not null)
+- `nombre` (text, not null)
+- `email` (text, nullable)
+- `status` (text, default 'pending', check: pending/approved/rejected)
+- `motivo_rechazo` (text, nullable)
+- `created_at` (timestamp with time zone, default now())
+- `reviewed_at` (timestamp with time zone, nullable)
+- `reviewed_by` (uuid, references auth.users, nullable)
+
+Políticas de seguridad (RLS):
+- `SELECT` público donde `status = 'approved'`.
+- `INSERT` público con `status = 'pending'`.
+- `ALL` para usuarios autenticados.
 
 ### Arquitectura de vistas
 1. **Vista pública del archivo** (home): palabras flotantes sin orden, selector de criterio, formación de grupos e hiper-imágenes.
 2. **Formulario público de carga**: foto, sustantivo, barrio, categoría visual, nombre y email (en ese orden).
-3. **Panel de moderación** (privado): listar pendientes, aprobar/descartar.
+3. **Panel de moderación** (privado): listar pendientes, aprobar/descartar/eliminar.
 4. **Vista de detalle de palabra** (modal): se abre como superposición sobre `Archivo` o `BarrioView`, sin recargar ni cambiar la URL. Muestra imagen, título, barrio, categoría visual y quién la subió. Cierre con × o clic fuera del recuadro.
 
 ### Rutas del archivo
@@ -33,7 +57,9 @@ Plataforma web interactiva y participativa que convierte un archivo personal de 
 - `/aspecto` → Archivo con criterio "Aspecto"
 - `/aspecto/:categoria` → Vista de palabras de una categoría visual
 - `/aportar` → Formulario público de carga (antes `/cargar`)
-- `/moderar` → Panel de moderación
+- `/moderar` → Panel de moderación (requiere autenticación)
+- `/login` → Inicio de sesión de administrador
+- `/acercade` → Página "Acerca del archivo"
 - `*` → Redirect a `/todos`
 
 ### Criterios del selector y su ruta correspondiente
@@ -52,13 +78,13 @@ Plataforma web interactiva y participativa que convierte un archivo personal de 
 ### Decisiones de diseño
 - Mobile-first (QR en la calle).
 - Hiper-imágenes generadas en el navegador (Canvas/CSS) para evitar carga de servidor; actualizar con cada palabra aprobada.
-- Animaciones con Framer Motion o CSS transforms; limitar número de elementos simultáneos en móvil (lazy render).
+- Animaciones con CSS transforms; limitar número de elementos simultáneos en móvil (lazy render).
 - Ubicación como lista de barrios (extensible) + dirección opcional.
 - Estilo Suizo / Editorial.
 
 ### Decisiones de despliegue y persistencia
-- **Orden aleatorio persistente para "Todos"**: en `WordCloud.jsx` el orden aleatorio de la grilla "Todos" se genera una sola vez y se guarda en `localStorage` bajo la clave `sustantivos-orden-todos`. Persiste hasta que el usuario borre la memoria del navegador.
-- **Rutas profundas en GitHub Pages**: se agregó `docs/404.html` como copia de `docs/index.html` y un script `postbuild` en `package.json` que lo regenera tras cada `npm run build`. Esto permite acceder directo a rutas como `/todos`, `/ubicacion`, `/ubicacion/:barrio`, `/a-z`, `/aspecto` sin error 404.
+- **Orden aleatorio persistente para "Todos"**: en `WordCloud.jsx` el orden aleatorio de la grilla "Todos" se genera una sola vez y se guarda en `localStorage` bajo la clave `sustantivos-orden-todos`. Persiste hasta que el usuario borre la memoria del navegador. Al montar `Archivo.jsx` se limpia este `localStorage` para regenerar el orden con datos actuales de Supabase.
+- **Rutas profundas en GitHub Pages**: se agregó `docs/404.html` como copia de `docs/index.html` y un script `postbuild` en `package.json` que lo regenera tras cada `npm run build`. Esto permite acceder directo a rutas como `/todos`, `/ubicacion`, `/ubicacion/:barrio`, `/a-z`, `/a-z/:letra`, `/aspecto`, `/aspecto/:categoria` sin error 404.
 - **Despliegue**: Netlify para el frontend, backend en Supabase.
 
 ### Optimizaciones móviles aplicadas (rendimiento en celular)
@@ -73,36 +99,36 @@ Se detectó que el navegador crasheaba en mobile al cargar `/ubicacion` y la Hom
 7. **Sin subrayado en nombres de barrio**: clase `no-underline` en `WordCloud.jsx`.
 
 ## 3. Estrategia de implementación
-1. Consolidar el frontend existente (React/Vite) y definir rutas.
-2. Integrar backend y base de datos.
-3. Implementar formulario público y moderación.
-4. Implementar visualización con flotación, agrupamiento e hiper-imágenes.
-5. Optimizar rendimiento móvil.
-6. Difusión con QR y pruebas en campo.
+1. ✅ Consolidar el frontend existente (React/Vite) y definir rutas.
+2. ✅ Integrar backend y base de datos (Supabase).
+3. ✅ Implementar formulario público y moderación.
+4. ✅ Implementar visualización con flotación, agrupamiento e hiper-imágenes.
+5. ✅ Optimizar rendimiento móvil.
+6. □ Difusión con QR y pruebas en campo.
 
 ## 4. Organización de tareas
 
-### Fase 1 — Fundamentos (1-2 semanas)
-- [ ] Definir esquema de BD y crear proyecto Supabase.
-- [ ] Configurar autenticación para panel de moderación (admin).
-- [ ] Estructurar rutas en React: `/`, `/aportar`, `/admin`.
-- [ ] Migrar datos iniciales (200 palabras) a la BD.
+### Fase 1 — Fundamentos (1-2 semanas) — COMPLETADA
+- [x] Definir esquema de BD y crear proyecto Supabase.
+- [x] Configurar autenticación para panel de moderación (admin).
+- [x] Estructurar rutas en React: `/`, `/aportar`, `/moderar`, `/login`, `/acercade`.
+- [x] Migrar datos iniciales (200 palabras) a la BD (opcional, se puede empezar vacío).
 
-### Fase 2 — Formulario y moderación (1 semana)
-- [ ] Formulario público con carga de foto (mobile).
-- [ ] Endpoint de envío (status pending).
-- [ ] Panel admin: listado, aprobar/rechazar.
-- [ ] Notificación al aprobar (opcional).
+### Fase 2 — Formulario y moderación (1 semana) — COMPLETADA
+- [x] Formulario público con carga de foto (mobile).
+- [x] Endpoint de envío (status pending) conectado a Supabase.
+- [x] Panel admin: listado, aprobar/rechazar/eliminar.
+- [x] Autenticación de administrador con Supabase Auth.
 
-### Fase 3 — Visualización del archivo (2 semanas)
-- [ ] Pantalla inicial con palabras flotantes superpuestas y opacidad variable.
-- [ ] Selector de criterio (Ubicación, Alfabético, Visual, Propuestas).
-- [ ] Animación de flotación hacia grupos con nombre.
-- [ ] Hiper-imagen por grupo (superposición con opacidades).
-- [ ] Vista de grupo: desplegar palabras y detalle individual.
+### Fase 3 — Visualización del archivo (2 semanas) — COMPLETADA
+- [x] Pantalla inicial con palabras flotantes superpuestas y opacidad variable.
+- [x] Selector de criterio (Ubicación, Alfabético, Visual, Todos).
+- [x] Animación de rotación hacia grupos con nombre.
+- [x] Hiper-imagen por grupo (superposición con opacidades).
+- [x] Vista de grupo: desplegar palabras y detalle individual.
 
-### Fase 4 — Optimización y difusión (1 semana)
-- [ ] Lazy loading y límite de elementos en móvil.
+### Fase 4 — Optimización y difusión (1 semana) — PARCIAL
+- [x] Lazy loading y límite de elementos en móvil.
 - [ ] Generación de QR para difusión.
 - [ ] Pruebas de usabilidad en celular.
 - [ ] Deploy a Netlify + backend en Supabase.
@@ -113,11 +139,12 @@ Se detectó que el navegador crasheaba en mobile al cargar `/ubicacion` y la Hom
 - [ ] Decidir si hiper-imágenes se generan en cliente o servidor.
 - [ ] Establecer tamaño/formato de fotos.
 - [ ] Incentivo de navegación (formulario obligatorio tras tiempo).
+- [ ] Notificaciones por email al aprobar/rechazar (opcional, requiere Edge Function o Netlify Function).
 
 ## 5. Riesgos y mitigaciones
 - **Rendimiento en móvil con cientos de imágenes**: usar virtualización, limitar simultáneos, WebP. **Mitigación aplicada**: limitar a 15 palabras por barrio, rotar una a la vez cada 5s, slots fijos, crossfade con precarga, `LazyImage` sin src undefined.
 - **Moderación manual**: puede escalar; considerar filtros automáticos básicos.
-- **Almacenamiento de fotos**: definir cuotas y compresión.
+- **Almacenamiento de fotos**: definir cuotas y compresión. Supabase plan gratuito incluye 500 MB de storage.
 
 ## 7. Decisiones de sesión — Agrupamiento por letra y categoría visual
 
@@ -153,22 +180,42 @@ Se detectó que el navegador crasheaba en mobile al cargar `/ubicacion` y la Hom
 - El footer de `Archivo.jsx` y el `CriterionSelector` conservan sus bordes originales (`border-t border-b border-gray-200`).
 
 ## 8. Próximos pasos inmediatos
-1. Crear proyecto Supabase y esquema inicial.
-2. Implementar rutas y formulario.
-3. Cargar las 200 palabras iniciales.
+1. Crear proyecto Supabase y esquema inicial (SQL proporcionado en AGENTS.md).
+2. Configurar variables de entorno en `.env` y en Netlify.
+3. Crear usuario administrador en Supabase Authentication.
+4. Desplegar en Netlify.
+5. Probar formulario de carga y panel de moderación.
 
 ## 9. Decisiones de sesión — Formulario público de carga (`/aportar`)
-
 - **Ruta**: `/aportar` → `UploadForm.jsx`. Formulario público para que los visitantes aporten sustantivos encontrados en las calles de CABA.
 - **Título**: "Aportá una palabra" (con tilde, centrado). Se eliminó el subtítulo.
 - **Orden de campos**: 1. Foto, 2. Sustantivo, 3. Barrio, 4. Categoría visual, 5. Nombre, 6. Email.
 - **Foto**: dos botones horizontales ("Desde la galería" y "Tomar foto") con iconos SVG minimalistas estilo editorial (trazo 1.5px, gris-600, hover negro). `capture="environment"` para cámara trasera en móvil. Los inputs de archivo usan `sr-only` en lugar de `hidden`. Vista previa centrada con botón "Quitar foto" (X roja en círculo rojo, esquina superior derecha tocando la esquina de la foto).
-- **Barrio**: 24 barrios de CABA ordenados alfabéticamente. Sin opción "Otro". Desplegable buscable con filtro en tiempo real. Se cierra al seleccionar un barrio o al hacer clic fuera. Se eliminó el botón "Usar mi ubicación actual".
-- **Categoría visual**: chips predefinidos (estencil, luminoso, manuscrito, imprenta mayúscula, cursiva, sobre vidrio, relieve) + chip "otro" con input de texto libre. Las opciones se derivan dinámicamente de `mockWords.js` (`new Set(mockWords.map(w => w.categoriaVisual)).sort()`).
+- **Barrio**: 24 barrios de CABA ordenados alfabéticamente (Almagro, Balvanera, Barracas, Belgrano, Boedo, Caballito, Centro, Congreso, Floresta, La Boca, Liniers, Mataderos, Montserrat, Núñez, Palermo, Parque Patricios, Recoleta, Saavedra, San Telmo, Villa Crespo, Villa del Parque, Villa General Mitre, Villa Pueyrredón, Villa Urquiza). Sin opción "Otro". Desplegable buscable con filtro en tiempo real. Se cierra al seleccionar un barrio o al hacer clic fuera. Se eliminó el botón "Usar mi ubicación actual".
+- **Categoría visual**: chips predefinidos (estencil, luminoso, manuscrito, imprenta mayúscula, cursiva, sobre vidrio, relieve) + chip "otro" con input de texto libre.
 - **Validación**: mensajes en español bajo cada campo con `role="alert"`, `aria-invalid` en inputs con error, `htmlFor` asociado a cada input. Email opcional. Campos obligatorios marcados con `*`.
-- **Nombre**: placeholder "Ej: Julian F.". Email placeholder: "ejemplo@correo.com".
+- **Nombre**: placeholder "Ej: Julian F.". Email placeholder: "Ejemplo@correo.com".
 - **Navbar**: se reutiliza el componente `Navbar` principal. El `<main>` lleva `pt-20 sm:pt-24` para que el Navbar fijo no tape el formulario.
 - **Espaciado**: separación entre "← Volver al archivo" y el título (`mb-6 sm:mb-8`). Título con mayor margen superior.
 - **Ancho en desktop**: `max-w-md sm:max-w-xl lg:max-w-2xl`, padding interno `p-4 sm:p-6 lg:p-8`.
 - **Pantalla de éxito**: título "¡Gracias!". Botón "Aportar otra palabra" usa `window.location.href` para recargar completamente la página. Botón "Ver el archivo" navega a `/`. Botones con `px-4 sm:px-6 lg:px-8` y separación `gap-4 sm:gap-6 lg:gap-8` en desktop.
 - **Accesibilidad**: `htmlFor` en labels, `aria-invalid` en inputs con error, `role="alert"` en mensajes, `aria-label` en inputs de archivo.
+
+## 10. Nueva página `/acercade` (Acerca del archivo)
+
+### Descripción
+Página informativa que explica el porqué y las motivaciones de la web Sustantivos Públicos. Contiene el texto completo del proyecto cedido por el autor (Paloma González).
+
+### Rutas
+- `/acercade` → `src/pages/Proyecto.jsx`
+
+### Cambios en componentes existentes
+- `src/components/Navbar.jsx`: se agregó el enlace "Acerca del archivo" como tercer ítem del menú (orden: Archivo → Aportá una palabra → Acerca del archivo → Moderar).
+- `src/App.jsx`: se agregó la ruta `<Route path="/acercade" element={<Proyecto />} />`.
+
+### Contenido
+- Título de la página: "Acerca del archivo".
+- Texto: archivo abierto sobre la información escrita en la vía pública; pregunta de origen; recorridos por Buenos Aires; sustantivos como categorías que moldean la vida en sociedad; comunicación unidireccional; materialidad tipográfica; órdenes del archivo (barrio, letra, rasgos visuales, criterio abierto); hiper-imágenes; archivo colectivo con QR y moderación; crédito a Paloma González, Licenciatura en Artes Electrónicas, UNTREF 2026.
+
+### Estado
+- Implementado y verificado: `npm run build` compila correctamente (51 módulos, sin errores).

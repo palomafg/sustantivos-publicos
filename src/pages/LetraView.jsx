@@ -4,22 +4,49 @@ import { Navbar } from '../components/Navbar'
 import { CriterionSelector } from '../components/CriterionSelector'
 import { WordItem } from '../components/WordItem'
 import { WordDetail } from '../components/WordDetail'
-import { mockWords } from '../data/mockWords'
+import { supabase } from '../lib/supabase'
 
 export default function LetraView() {
   const { letra } = useParams()
   const navigate = useNavigate()
   const [selectedWordId, setSelectedWordId] = useState(null)
 
-  const letraWords = mockWords.filter(
-    (w) => w.aprobado && w.sustantivo.charAt(0).toUpperCase() === letra.toUpperCase()
-  )
+  const [letraWords, setLetraWords] = useState([])
+  const [letraLoading, setLetraLoading] = useState(true)
+
   const selectedWord = letraWords.find((w) => w.id === selectedWordId) || null
 
   // Scroll al top al cambiar de letra
   useEffect(() => {
     window.scrollTo(0, 0)
   }, [letra])
+
+  useEffect(() => {
+    fetchLetraWords()
+  }, [letra])
+
+  const fetchLetraWords = async () => {
+    const { data, error } = await supabase
+      .from('submissions')
+      .select('*')
+      .eq('status', 'approved')
+    if (!error && data) {
+      const mapped = data.filter(w => w.sustantivo.charAt(0).toUpperCase() === letra.toUpperCase())
+        .map(w => ({
+          id: w.id,
+          sustantivo: w.sustantivo,
+          barrio: w.barrio,
+          categoriaVisual: w.categoria_visual,
+          fotoUrl: w.foto_url,
+          nombreQuienSube: w.nombre,
+          aprobado: true,
+        }))
+      setLetraWords(mapped)
+    }
+    setLetraLoading(false)
+  }
+
+  if (letraLoading) return <div className="min-h-screen flex items-center justify-center">Cargando...</div>
 
   return (
     <div className="min-h-screen relative overflow-hidden">

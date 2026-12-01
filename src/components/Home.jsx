@@ -1,23 +1,53 @@
 import { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { HomeSlot } from './HomeSlot'
+import { supabase } from '../lib/supabase'
 
 const ROTATION_MS = 5000
 const HINT_DELAY_MS = 2000
 
 const SLOT_COUNT = 20
 
-export function Home({ words }) {
+export function Home() {
   const navigate = useNavigate()
   const [showHint, setShowHint] = useState(false)
   const [interacted, setInteracted] = useState(false)
   const hintRef = useRef(null)
+  const [words, setWords] = useState([])
+  const [loading, setLoading] = useState(true)
 
   // Slots fijos: cada uno mantiene una palabra de fondo.
   // Cada 5s se reemplaza solo UNA palabra de un slot al azar (no las 20 de golpe).
   const [slotWords, setSlotWords] = useState([])
 
+  // Cargar palabras aprobadas de Supabase
   useEffect(() => {
+    const fetchWords = async () => {
+      const { data, error } = await supabase
+        .from('submissions')
+        .select('*')
+        .eq('status', 'approved')
+      if (!error && data) {
+        const mapped = data.map(w => ({
+          id: w.id,
+          sustantivo: w.sustantivo,
+          barrio: w.barrio,
+          categoriaVisual: w.categoria_visual,
+          fotoUrl: w.foto_url,
+          nombreQuienSube: w.nombre,
+          aprobado: true,
+        }))
+        setWords(mapped)
+      }
+      setLoading(false)
+    }
+    fetchWords()
+  }, [])
+
+  // Inicializar y rotar slots cuando las palabras estén listas
+  useEffect(() => {
+    if (!words.length) return
+
     const initial = []
     for (let i = 0; i < SLOT_COUNT; i++) {
       const w = words[Math.floor(Math.random() * words.length)]

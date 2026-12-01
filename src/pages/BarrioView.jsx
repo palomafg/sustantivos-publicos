@@ -4,22 +4,49 @@ import { Navbar } from '../components/Navbar'
 import { CriterionSelector } from '../components/CriterionSelector'
 import { WordItem } from '../components/WordItem'
 import { WordDetail } from '../components/WordDetail'
-import { mockWords } from '../data/mockWords'
+import { supabase } from '../lib/supabase'
 
 export default function BarrioView() {
   const { barrio } = useParams()
   const navigate = useNavigate()
   const [selectedWordId, setSelectedWordId] = useState(null)
 
-  const barrioWords = mockWords.filter(
-    (w) => w.aprobado && w.barrio.toLowerCase() === barrio.toLowerCase()
-  )
+  const [barrioWords, setBarrioWords] = useState([])
+  const [barrioLoading, setBarrioLoading] = useState(true)
+
   const selectedWord = barrioWords.find((w) => w.id === selectedWordId) || null
 
   // Scroll al top al cambiar de barrio
   useEffect(() => {
     window.scrollTo(0, 0)
   }, [barrio])
+
+  useEffect(() => {
+    fetchBarrioWords()
+  }, [barrio])
+
+  const fetchBarrioWords = async () => {
+    const { data, error } = await supabase
+      .from('submissions')
+      .select('*')
+      .eq('status', 'approved')
+      .ilike('barrio', barrio)
+    if (!error && data) {
+      const mapped = data.map(w => ({
+        id: w.id,
+        sustantivo: w.sustantivo,
+        barrio: w.barrio,
+        categoriaVisual: w.categoria_visual,
+        fotoUrl: w.foto_url,
+        nombreQuienSube: w.nombre,
+        aprobado: true,
+      }))
+      setBarrioWords(mapped)
+    }
+    setBarrioLoading(false)
+  }
+
+  if (barrioLoading) return <div className="min-h-screen flex items-center justify-center">Cargando...</div>
 
   return (
     <div className="min-h-screen relative overflow-hidden">

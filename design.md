@@ -104,3 +104,69 @@ El `current` se fija según la vista:
 - **Ancho en desktop**: `max-w-md sm:max-w-xl lg:max-w-2xl`, padding interno `p-4 sm:p-6 lg:p-8`.
 - **Pantalla de éxito**: título "¡Gracias!" (sin "Aporte registrado"). Texto: "Tu aporte quedó registrado y está pendiente de aprobación. Pronto será parte del archivo colectivo." Botón "Aportar otra palabra" usa `window.location.href` para recargar completamente la página (no `navigate`, ya que `navigate('/aportar')` no recarga si ya estás en esa ruta). Botón "Ver el archivo" navega a `/`. Botones con `px-4 sm:px-6 lg:px-8` y separación `gap-4 sm:gap-6 lg:gap-8` en desktop para que el texto no quede pegado a los bordes.
 - **Accesibilidad**: todos los `<label>` usan `htmlFor` asociado al `id` del input; inputs con error tienen `aria-invalid`; mensajes de error tienen `role="alert"` y `aria-describedby`; inputs de archivo tienen `aria-label`.
+
+## 10. Nueva página `/acercade` (Acerca del archivo)
+
+### Estructura de la vista
+- Ruta: `/acercade` → `src/pages/Proyecto.jsx`.
+- Contiene: `Navbar` (fijo arriba), título "Acerca del archivo", y el texto completo del proyecto en párrafos (`text-gray-700 leading-relaxed`).
+- Footer idéntico al de las demás vistas (`Archivo colectivo de palabras encontradas en la Ciudad Autónoma de Buenos Aires` — `Paloma González — 2026`).
+
+### Decisiones de diseño visual y UX
+- Título: `font-extrabold tracking-tight mb-6 sm:mb-8 text-black uppercase tracking-[0.05em]`, tamaño `text-2xl sm:text-3xl`.
+- Párrafos: `text-base sm:text-lg`, `leading-relaxed`, `mb-6 sm:mb-8`, color `text-gray-700`.
+- Layout: `max-w-3xl sm:max-w-4xl`, centrado con `mx-auto`, padding `px-3 sm:px-6`.
+- Espaciado del `<main>`: `pt-32 sm:pt-40 pb-12 sm:pb-16` (coherente con `Archivo.jsx`).
+- No contiene secciones adicionales (solo el texto del proyecto), por decisión del autor.
+- Enlace en Navbar: "Acerca del archivo", tercer ítem del menú (entre "Aportá una palabra" y "Moderar").
+
+## 11. Panel de moderación (`/moderar`)
+
+### Estructura de la vista
+- Ruta: `/moderar` → `src/components/ModerationPanel.jsx`.
+- Requiere autenticación: si no hay sesión, redirige a `/login`.
+- Ruta de login: `/login` → `src/components/Login.jsx`.
+
+### Header del panel
+- Línea 1: botón "← Volver al archivo" (izquierda) y botón "Cerrar sesión" (derecha).
+- Línea 2: título "Panel de moderación" centrado.
+- Estilo editorial suizo: título `text-xl sm:text-3xl font-extrabold tracking-tighter leading-none text-black uppercase tracking-[0.05em]`.
+- Espaciado: línea 1 con altura reducida (`h-10 sm:h-12`), línea 2 con `mt-4 sm:mt-6 mb-4 sm:mb-8`.
+
+### Estadísticas con filtro
+- Tres contenedores en una fila de 3 columnas (`grid-cols-3`), distribuidos a lo ancho de la pantalla.
+- Cada contenedor: fondo blanco, borde gris, radio redondeado, altura mínima `min-h-[150px]`, padding `p-4`.
+- Texto de la etiqueta: centrado, arriba, en mayúsculas, color según estado (amarillo/verde/rojo).
+- Número: centrado vertical y horizontalmente, en grande (`text-2xl sm:text-4xl font-extrabold`), color según estado.
+- Al hacer clic en un contenedor, se filtra la tabla por ese estado (Pendientes / Aprobados / Rechazados).
+- Al hacer clic nuevamente, se quita el filtro y se muestra "todos".
+- El contenedor activo se resalta con borde de color más intenso (`border-2 border-yellow-500 bg-yellow-200`, etc.) y sombra de color.
+
+### Tabla de envíos
+- Columnas: Foto, Palabra, Barrio, Categoría, Autor, Email, Estado, Eliminar.
+- Foto: miniatura `w-12 h-12 sm:w-16 sm:h-16`, clickeable para abrir modal de foto grande.
+- Estado: dropdown (`<select>`) para cambiar entre Pendiente / Aprobado / Rechazado. Al cambiar, se actualiza en Supabase.
+- Si el estado es Rechazado y hay motivo, se muestra debajo del dropdown.
+- Eliminar: botón X roja circular (`w-8 h-8 sm:w-10 sm:h-10 bg-red-100 hover:bg-red-200 rounded-full`) que abre un modal de confirmación.
+- Modal de eliminación: fondo oscuro `bg-black/80 backdrop-blur-sm`, recuadro blanco centrado con título, mensaje de confirmación, botón Cancelar y botón Eliminar (rojo).
+
+### Modal de foto grande
+- Al hacer clic en la foto de una fila se abre un modal oscuro (`bg-black/90 backdrop-blur-sm`).
+- Imagen a tamaño completo con bordes redondeados y sombra.
+- Botón X en la esquina superior derecha para cerrar.
+- Clic fuera del recuadro también cierra el modal.
+
+### Pantalla de login (`/login`)
+- Centrada en pantalla, sobre fondo blanco.
+- Título "Iniciar sesión" con estilo editorial suizo.
+- Campos: Email y Contraseña (ambos obligatorios).
+- Botón "Iniciar sesión" en negro.
+- Mensaje de error si las credenciales son inválidas.
+
+## 12. Build y despliegue
+
+- **Build**: compila correctamente con `npm run build` (51 módulos transformados, sin errores).
+- **Vite config**: `base: '/sustantivos-publicos/'`, `outDir: 'docs'`.
+- **Postbuild**: copia `public/404.html` a `docs/404.html` para rutas profundas en GitHub Pages.
+- **Despliegue recomendado**: Netlify con variables de entorno `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` configuradas en Site settings → Environment variables.
+- **Directorio de publicación**: `docs`.

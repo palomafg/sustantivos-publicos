@@ -3,23 +3,54 @@ import { Navbar } from '../components/Navbar'
 import { CriterionSelector } from '../components/CriterionSelector'
 import { WordDetail } from '../components/WordDetail'
 import { WordCloud } from '../components/WordCloud'
-import { mockWords } from '../data/mockWords'
+import { supabase } from '../lib/supabase'
 
 export default function Archivo({ initialCriterion = 'todos' }) {
   const [selectedWordId, setSelectedWordId] = useState(null)
   const [criterion, setCriterion] = useState(initialCriterion)
+  const [words, setWords] = useState([])
+  const [loading, setLoading] = useState(true)
 
-  const approvedWords = mockWords.filter(w => w.aprobado)
-  const selectedWord = approvedWords.find(w => w.id === selectedWordId) || null
-
-  // Restaurar scroll guardado al volver desde una vista interna
   useEffect(() => {
-    const savedScrollY = sessionStorage.getItem('returnScrollY')
-    if (savedScrollY) {
-      window.scrollTo(0, parseInt(savedScrollY, 10))
-      sessionStorage.removeItem('returnScrollY')
+    // Limpiar orden guardado en localStorage para forzar regeneración con datos de Supabase
+    try {
+      localStorage.removeItem('sustantivos-orden-todos')
+    } catch {
+      // Ignorar errores
     }
+    fetchWords()
   }, [])
+
+  const fetchWords = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('submissions')
+        .select('*')
+        .eq('status', 'approved')
+      if (error) {
+        console.error('Error al cargar palabras:', error)
+      } else if (data) {
+        const mapped = data.map(w => ({
+          id: w.id,
+          sustantivo: w.sustantivo,
+          barrio: w.barrio,
+          categoriaVisual: w.categoria_visual,
+          fotoUrl: w.foto_url,
+          nombreQuienSube: w.nombre,
+          aprobado: true,
+        }))
+        setWords(mapped)
+      }
+    } catch (err) {
+      console.error('Error al conectar con Supabase:', err)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  if (loading) return <div className="min-h-screen flex items-center justify-center">Cargando archivo...</div>
+
+  const selectedWord = words.find(w => w.id === selectedWordId) || null
 
   return (
     <div className="min-h-screen relative overflow-hidden">
@@ -37,7 +68,7 @@ export default function Archivo({ initialCriterion = 'todos' }) {
         <div className="mt-0.5 sm:mt-1 relative w-full" style={{ minHeight: '60vh sm:75vh', position: 'relative', overflowX: 'hidden' }}>
           <div className="relative left-1/2 -translate-x-1/2 w-screen max-w-none">
             <WordCloud
-              words={approvedWords}
+              words={words}
               criterion={criterion}
               onSelect={setSelectedWordId}
             />
@@ -45,7 +76,7 @@ export default function Archivo({ initialCriterion = 'todos' }) {
           {selectedWord && (
             <WordDetail
               word={selectedWord}
-              words={approvedWords}
+              words={words}
               onClose={() => setSelectedWordId(null)}
             />
           )}

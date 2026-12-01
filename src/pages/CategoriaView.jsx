@@ -4,24 +4,49 @@ import { Navbar } from '../components/Navbar'
 import { CriterionSelector } from '../components/CriterionSelector'
 import { WordItem } from '../components/WordItem'
 import { WordDetail } from '../components/WordDetail'
-import { mockWords } from '../data/mockWords'
+import { supabase } from '../lib/supabase'
 
 export default function CategoriaView() {
   const { categoria } = useParams()
   const navigate = useNavigate()
   const [selectedWordId, setSelectedWordId] = useState(null)
 
-  const categoriaWords = mockWords.filter(
-    (w) =>
-      w.aprobado &&
-      (w.categoriaVisual || 'Sin categoría').toLowerCase() === categoria.toLowerCase()
-  )
+  const [categoriaWords, setCategoriaWords] = useState([])
+  const [categoriaLoading, setCategoriaLoading] = useState(true)
+
   const selectedWord = categoriaWords.find((w) => w.id === selectedWordId) || null
 
   // Scroll al top al cambiar de categoria
   useEffect(() => {
     window.scrollTo(0, 0)
   }, [categoria])
+
+  useEffect(() => {
+    fetchCategoriaWords()
+  }, [categoria])
+
+  const fetchCategoriaWords = async () => {
+    const { data, error } = await supabase
+      .from('submissions')
+      .select('*')
+      .eq('status', 'approved')
+    if (!error && data) {
+      const mapped = data.filter(w => (w.categoria_visual || 'Sin categoría').toLowerCase() === categoria.toLowerCase())
+        .map(w => ({
+          id: w.id,
+          sustantivo: w.sustantivo,
+          barrio: w.barrio,
+          categoriaVisual: w.categoria_visual,
+          fotoUrl: w.foto_url,
+          nombreQuienSube: w.nombre,
+          aprobado: true,
+        }))
+      setCategoriaWords(mapped)
+    }
+    setCategoriaLoading(false)
+  }
+
+  if (categoriaLoading) return <div className="min-h-screen flex items-center justify-center">Cargando...</div>
 
   return (
     <div className="min-h-screen relative overflow-hidden">
