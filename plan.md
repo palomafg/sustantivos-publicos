@@ -219,3 +219,45 @@ Página informativa que explica el porqué y las motivaciones de la web Sustanti
 
 ### Estado
 - Implementado y verificado: `npm run build` compila correctamente (51 módulos, sin errores).
+
+## Decisiones de sesión — Mejoras del panel de moderación (`/moderar`)
+
+Se implementaron las siguientes mejoras al panel de moderación (ver AGENTS.md para detalle técnico completo):
+
+### ✅ UX / Feedback — Modales propios
+- Se creó `src/components/Modal.jsx` con estilo suizo/editorial.
+- Se eliminaron `alert()` y `prompt()` del navegador.
+- Modal de error para errores de Supabase.
+- Modal de rechazo con textarea para motivo de rechazo.
+
+### ✅ Búsqueda de envíos
+- Input que filtra por sustantivo, barrio, categoría, autor, email y motivo de rechazo.
+- Combina con filtro de estado.
+- Botón "Limpiar búsqueda".
+
+### ✅ Ordenamiento de columnas
+- Encabezados clickeables con ciclo asc → desc → sin orden.
+- Indicadores visuales ▲ / ▼.
+- Orden por defecto: pendientes primero (por fecha de aportado), luego resto (por fecha de revisión).
+
+### ✅ Paginación
+- Opciones: 10, 20, 50 por página.
+- Controles Anterior / Siguiente con contador de páginas.
+- Reset a página 1 al cambiar filtros.
+
+### ✅ Metadatos de revisión
+- Nueva columna "Aportado" (fecha `created_at`).
+- Columna "Revisado" con `reviewed_at` y "(tú)" para el usuario autenticado.
+- Se guarda `reviewed_by` al cambiar estado.
+
+### ✅ Estado visual
+- Dropdown de estado cambia de color (pendiente=amarillo, aprobado=verde, rechazado=rojo).
+- Motivo de rechazo centrado debajo del select.
+
+### ✅ Correcciones de bugs
+- Encabezado "Aportado" ordena por `created_at` (no por `status`).
+- Categoría no se duplica cuando `categoria_otra` == `categoria_visual`.
+- CSS personalizado en `src/index.css` para tarjetas de estadísticas seleccionadas (evita que Tailwind PurgeCSS elimine clases dinámicas).
+
+### Estado del build
+- `npm run build` compila correctamente (96 módulos, sin errores).

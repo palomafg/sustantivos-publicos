@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Navbar } from './Navbar'
+import { Modal } from './Modal'
 import { supabase } from '../lib/supabase'
 
 export function ModerationPanel() {
@@ -11,6 +12,16 @@ export function ModerationPanel() {
   const [filterStatus, setFilterStatus] = useState('todos') // 'todos' | 'pending' | 'approved' | 'rejected'
   const [imageModal, setImageModal] = useState(null) // { url, alt } | null
   const [deleteModal, setDeleteModal] = useState(null) // id del registro a eliminar | null
+  const [errorModal, setErrorModal] = useState(null) // { title, message } | null
+  const [rejectReason, setRejectReason] = useState('')
+  const [rejectingId, setRejectingId] = useState(null) // id del registro que se está rechazando
+  const [selectValues, setSelectValues] = useState({}) // id -> status (estado visual pendiente de confirmar)
+  const [searchTerm, setSearchTerm] = useState('')
+  const [sortField, setSortField] = useState('created_at') // campo por el que se ordena
+  const [sortDir, setSortDir] = useState(null) // 'asc' | 'desc' | null (null = orden por defecto: pendientes primero, luego resto por fecha de revisión)
+  const [currentPage, setCurrentPage] = useState(1)
+  const [pageSize, setPageSize] = useState(10) // 10, 20 o 50
+  const [currentUser, setCurrentUser] = useState(null) // usuario autenticado (para mostrar quién revisó)
 
   // Verificar sesión de administrador al montar
   useEffect(() => {
@@ -18,10 +29,13 @@ export function ModerationPanel() {
   }, [navigate])
 
   const checkSession = async () => {
-    const { data: { session } } = await supabase.auth.getSession()
-    if (!session) {
+    const { data: { session }, error } = await supabase.auth.getSession()
+    if (!session || error) {
       navigate('/login')
+      return
     }
+    const { data: { user } } = await supabase.auth.getUser()
+    setCurrentUser(user)
     setSessionLoading(false)
   }
 
@@ -30,6 +44,11 @@ export function ModerationPanel() {
     if (sessionLoading) return
     fetchSubmissions()
   }, [sessionLoading])
+
+  // Resetear a la primera página al cambiar filtros o búsqueda
+  useEffect(() => {
+    setCurrentPage(1)
+  }, [filterStatus, searchTerm])
 
   const fetchSubmissions = async () => {
     const { data, error } = await supabase
@@ -47,6 +66,7 @@ export function ModerationPanel() {
     const updates = {
       status: newStatus,
       reviewed_at: new Date().toISOString(),
+      reviewed_by: currentUser ? currentUser.id : null,
     }
     if (newStatus === 'rejected' && motivoRechazo) {
       updates.motivo_rechazo = motivoRechazo
@@ -60,17 +80,39 @@ export function ModerationPanel() {
       .eq('id', id)
 
     if (error) {
-      alert('Error al cambiar estado: ' + error.message)
+      setErrorModal({ title: 'Error al cambiar estado', message: error.message })
       return
     }
     fetchSubmissions()
   }
 
-  const rejectWithReason = async (id) => {
-    const motivo = prompt('Motivo del rechazo:')
-    if (motivo !== null) {
-      await updateStatus(id, 'rejected', motivo)
+  // Formatear fecha en español (ej: "12/05/2026 14:30")
+  const formatDate = (isoString) => {
+    if (!isoString) return null
+    const d = new Date(isoString)
+    return d.toLocaleString('es-AR', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    })
+  }
+
+  const confirmReject = async () => {
+    if (!rejectReason.trim()) {
+      setErrorModal({ title: 'Motivo requerido', message: 'Por favor, escribí un motivo para rechazar la palabra.' })
+      return
     }
+    const id = rejectingId
+    setSelectValues((prev) => {
+      const next = { ...prev }
+      delete next[id]
+      return next
+    })
+    setRejectingId(null)
+    setRejectReason('')
+    await updateStatus(id, 'rejected', rejectReason.trim())
   }
 
   const deleteSubmission = async (id) => {
@@ -80,7 +122,7 @@ export function ModerationPanel() {
       .eq('id', id)
 
     if (error) {
-      alert('Error al eliminar: ' + error.message)
+      setErrorModal({ title: 'Error al eliminar', message: error.message })
       return
     }
     setDeleteModal(null)
@@ -92,10 +134,67 @@ export function ModerationPanel() {
     navigate('/todos')
   }
 
-  // Filtrar según el estado seleccionado
-  const filtered = filterStatus === 'todos'
-    ? submissions
-    : submissions.filter((s) => s.status === filterStatus)
+  const toggleSort = (field) => {
+    if (sortField === field) {
+      if (sortDir === 'asc') {
+        setSortDir('desc')
+      } else if (sortDir === 'desc') {
+        setSortDir(null) // salir del ordenamiento
+      } else {
+        setSortDir('asc')
+      }
+    } else {
+      setSortField(field)
+      setSortDir('asc')
+    }
+  }
+
+  // Filtrar según el estado seleccionado y el término de búsqueda
+  const search = searchTerm.toLowerCase().trim()
+  const filtered = submissions.filter((s) => {
+    const matchesStatus = filterStatus === 'todos' || s.status === filterStatus
+    const matchesSearch =
+      !search ||
+      s.sustantivo.toLowerCase().includes(search) ||
+      s.barrio.toLowerCase().includes(search) ||
+      s.nombre.toLowerCase().includes(search) ||
+      (s.email || '').toLowerCase().includes(search) ||
+      (s.categoria_visual || '').toLowerCase().includes(search) ||
+      (s.categoria_otra || '').toLowerCase().includes(search) ||
+      (s.motivo_rechazo || '').toLowerCase().includes(search)
+    return matchesStatus && matchesSearch
+  })
+
+  // Ordenar resultados filtrados
+  const sorted = [...filtered].sort((a, b) => {
+    // Orden por defecto: pendientes primero (por fecha de aportado),
+    // luego el resto (por fecha de revisión o aportado si no hay revisión)
+    if (sortDir === null) {
+      const aPending = a.status === 'pending'
+      const bPending = b.status === 'pending'
+      if (aPending && !bPending) return -1
+      if (!aPending && bPending) return 1
+      const aDate = aPending ? a.created_at : (a.reviewed_at || a.created_at)
+      const bDate = bPending ? b.created_at : (b.reviewed_at || b.created_at)
+      return new Date(bDate) - new Date(aDate) // más recientes primero
+    }
+
+    // Orden manual por columna seleccionada
+    let va = a[sortField]
+    let vb = b[sortField]
+    if (va == null) va = ''
+    if (vb == null) vb = ''
+    if (typeof va === 'string') va = va.toLowerCase()
+    if (typeof vb === 'string') vb = vb.toLowerCase()
+    if (va < vb) return sortDir === 'asc' ? -1 : 1
+    if (va > vb) return sortDir === 'asc' ? 1 : -1
+    return 0
+  })
+
+  // Paginación
+  const totalPages = Math.ceil(sorted.length / pageSize) || 1
+  if (currentPage > totalPages) setCurrentPage(totalPages)
+  const paginated = sorted.slice((currentPage - 1) * pageSize, currentPage * pageSize)
 
   const pendingCount = submissions.filter((s) => s.status === 'pending').length
   const approvedCount = submissions.filter((s) => s.status === 'approved').length
@@ -150,7 +249,7 @@ export function ModerationPanel() {
           <div
             className={`relative bg-white rounded-lg border p-4 min-h-[150px] cursor-pointer hover:border-black transition-all duration-200 ${
               filterStatus === 'pending'
-                ? 'border-2 border-yellow-500 bg-yellow-200 shadow-[0_0_0_1px_rgba(234,179,8,1)]'
+                ? 'stat-selected-pending'
                 : 'border-gray-200 shadow-sm'
             }`}
             onClick={() =>
@@ -170,7 +269,7 @@ export function ModerationPanel() {
           <div
             className={`relative bg-white rounded-lg border p-4 min-h-[150px] cursor-pointer hover:border-black transition-all duration-200 ${
               filterStatus === 'approved'
-                ? 'border-2 border-green-500 bg-green-200 shadow-[0_0_0_1px_rgba(74,222,128,1)]'
+                ? 'stat-selected-approved'
                 : 'border-gray-200 shadow-sm'
             }`}
             onClick={() =>
@@ -190,7 +289,7 @@ export function ModerationPanel() {
           <div
             className={`relative bg-white rounded-lg border p-4 min-h-[150px] cursor-pointer hover:border-black transition-all duration-200 ${
               filterStatus === 'rejected'
-                ? 'border-2 border-red-500 bg-red-200 shadow-[0_0_0_1px_rgba(248,113,113,1)]'
+                ? 'stat-selected-rejected'
                 : 'border-gray-200 shadow-sm'
             }`}
             onClick={() =>
@@ -208,10 +307,35 @@ export function ModerationPanel() {
           </div>
         </div>
 
+        {/* Barra de búsqueda */}
+        <div className="mb-6 sm:mb-8">
+          <div className="relative">
+            <input
+              type="text"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder="Buscar palabra, barrio, autor, email o categoría…"
+              className="w-full border border-gray-300 rounded-lg px-3 sm:px-4 py-2 sm:py-3 text-sm focus:ring-2 focus:ring-black focus:border-black outline-none pl-8"
+            />
+          </div>
+          {searchTerm && (
+            <button
+              onClick={() => setSearchTerm('')}
+              className="mt-2 sm:mt-3 text-xs sm:text-sm text-gray-600 hover:text-gray-900 underline underline-offset-4"
+            >
+              Limpiar búsqueda
+            </button>
+          )}
+        </div>
+
         {filtered.length === 0 && (
           <div className="bg-white p-8 sm:p-12 rounded-lg border border-gray-200 shadow-sm text-center">
             <p className="text-gray-500 text-sm sm:text-base">
-              No hay envíos {filterStatus !== 'todos' ? 'con este estado' : 'todavía'}.
+              {searchTerm
+                ? `No se encontraron envíos que coincidan con "${searchTerm}".`
+                : filterStatus !== 'todos'
+                  ? `No hay envíos con este estado.`
+                  : 'No hay envíos todavía.'}
             </p>
           </div>
         )}
@@ -225,23 +349,61 @@ export function ModerationPanel() {
                   <th className="px-4 py-3 sm:px-6 sm:py-4 text-xs sm:text-sm font-bold text-gray-600 uppercase tracking-wider w-16">
                     Foto
                   </th>
-                  <th className="px-4 py-3 sm:px-6 sm:py-4 text-xs sm:text-sm font-bold text-gray-600 uppercase tracking-wider">
+                  <th
+                    onClick={() => toggleSort('sustantivo')}
+                    className="px-4 py-3 sm:px-6 sm:py-4 text-xs sm:text-sm font-bold text-gray-600 uppercase tracking-wider cursor-pointer select-none hover:bg-gray-100"
+                  >
                     Palabra
+                    {sortField === 'sustantivo' && sortDir === 'asc' ? ' ▲' : sortField === 'sustantivo' && sortDir === 'desc' ? ' ▼' : ''}
                   </th>
-                  <th className="px-4 py-3 sm:px-6 sm:py-4 text-xs sm:text-sm font-bold text-gray-600 uppercase tracking-wider hidden sm:table-cell">
+                  <th
+                    onClick={() => toggleSort('barrio')}
+                    className="px-4 py-3 sm:px-6 sm:py-4 text-xs sm:text-sm font-bold text-gray-600 uppercase tracking-wider hidden sm:table-cell cursor-pointer select-none hover:bg-gray-100"
+                  >
                     Barrio
+                    {sortField === 'barrio' && sortDir === 'asc' ? ' ▲' : sortField === 'barrio' && sortDir === 'desc' ? ' ▼' : ''}
                   </th>
-                  <th className="px-4 py-3 sm:px-6 sm:py-4 text-xs sm:text-sm font-bold text-gray-600 uppercase tracking-wider hidden sm:table-cell">
+                  <th
+                    onClick={() => toggleSort('categoria_visual')}
+                    className="px-4 py-3 sm:px-6 sm:py-4 text-xs sm:text-sm font-bold text-gray-600 uppercase tracking-wider hidden sm:table-cell cursor-pointer select-none hover:bg-gray-100"
+                  >
                     Categoría
+                    {sortField === 'categoria_visual' && sortDir === 'asc' ? ' ▲' : sortField === 'categoria_visual' && sortDir === 'desc' ? ' ▼' : ''}
                   </th>
-                  <th className="px-4 py-3 sm:px-6 sm:py-4 text-xs sm:text-sm font-bold text-gray-600 uppercase tracking-wider">
+                  <th
+                    onClick={() => toggleSort('nombre')}
+                    className="px-4 py-3 sm:px-6 sm:py-4 text-xs sm:text-sm font-bold text-gray-600 uppercase tracking-wider cursor-pointer select-none hover:bg-gray-100"
+                  >
                     Autor
+                    {sortField === 'nombre' && sortDir === 'asc' ? ' ▲' : sortField === 'nombre' && sortDir === 'desc' ? ' ▼' : ''}
                   </th>
-                  <th className="px-4 py-3 sm:px-6 sm:py-4 text-xs sm:text-sm font-bold text-gray-600 uppercase tracking-wider hidden sm:table-cell">
+                  <th
+                    onClick={() => toggleSort('email')}
+                    className="px-4 py-3 sm:px-6 sm:py-4 text-xs sm:text-sm font-bold text-gray-600 uppercase tracking-wider hidden sm:table-cell cursor-pointer select-none hover:bg-gray-100"
+                  >
                     Email
+                    {sortField === 'email' && sortDir === 'asc' ? ' ▲' : sortField === 'email' && sortDir === 'desc' ? ' ▼' : ''}
                   </th>
-                  <th className="px-4 py-3 sm:px-6 sm:py-4 text-xs sm:text-sm font-bold text-gray-600 uppercase tracking-wider">
+                  <th
+                    onClick={() => toggleSort('created_at')}
+                    className="px-4 py-3 sm:px-6 sm:py-4 text-xs sm:text-sm font-bold text-gray-600 uppercase tracking-wider hidden sm:table-cell cursor-pointer select-none hover:bg-gray-100"
+                  >
+                    Aportado
+                    {sortField === 'created_at' && sortDir === 'asc' ? ' ▲' : sortField === 'created_at' && sortDir === 'desc' ? ' ▼' : ''}
+                  </th>
+                  <th
+                    onClick={() => toggleSort('status')}
+                    className="px-4 py-3 sm:px-6 sm:py-4 text-xs sm:text-sm font-bold text-gray-600 uppercase tracking-wider cursor-pointer select-none hover:bg-gray-100"
+                  >
                     Estado
+                    {sortField === 'status' && sortDir === 'asc' ? ' ▲' : sortField === 'status' && sortDir === 'desc' ? ' ▼' : ''}
+                  </th>
+                  <th
+                    onClick={() => toggleSort('reviewed_at')}
+                    className="px-4 py-3 sm:px-6 sm:py-4 text-xs sm:text-sm font-bold text-gray-600 uppercase tracking-wider hidden sm:table-cell cursor-pointer select-none hover:bg-gray-100"
+                  >
+                    Revisado
+                    {sortField === 'reviewed_at' && sortDir === 'asc' ? ' ▲' : sortField === 'reviewed_at' && sortDir === 'desc' ? ' ▼' : ''}
                   </th>
                   <th className="px-4 py-3 sm:px-6 sm:py-4 text-xs sm:text-sm font-bold text-gray-600 uppercase tracking-wider text-center w-16 sm:w-20">
                     Eliminar
@@ -249,7 +411,7 @@ export function ModerationPanel() {
                 </tr>
               </thead>
               <tbody>
-                {filtered.map((s) => (
+                {paginated.map((s) => (
                   <tr
                     key={s.id}
                     className="border-b border-gray-100 hover:bg-gray-50 transition-colors"
@@ -272,7 +434,7 @@ export function ModerationPanel() {
                     </td>
                     <td className="px-4 py-3 sm:px-6 sm:py-4 text-sm text-gray-600 hidden sm:table-cell">
                       {s.categoria_visual}
-                      {s.categoria_otra && ` (${s.categoria_otra})`}
+                      {s.categoria_otra && s.categoria_otra !== s.categoria_visual && ` (${s.categoria_otra})`}
                     </td>
                     <td className="px-4 py-3 sm:px-6 sm:py-4 text-sm text-gray-600">
                       {s.nombre}
@@ -280,22 +442,48 @@ export function ModerationPanel() {
                     <td className="px-4 py-3 sm:px-6 sm:py-4 text-sm text-gray-600 hidden sm:table-cell">
                       {s.email || '—'}
                     </td>
+                    <td className="px-4 py-3 sm:px-6 sm:py-4 text-sm text-gray-600 hidden sm:table-cell">
+                      {formatDate(s.created_at)}
+                    </td>
                     <td className="px-4 py-3 sm:px-6 sm:py-4">
                       <select
-                        value={s.status}
-                        onChange={(e) =>
-                          updateStatus(s.id, e.target.value, s.motivo_rechazo)
-                        }
-                        className="px-2 py-1 text-xs sm:text-sm rounded border border-gray-300 bg-white focus:ring-2 focus:ring-black focus:border-black outline-none cursor-pointer"
+                        value={selectValues[s.id] ?? s.status}
+                        onChange={(e) => {
+                          const newStatus = e.target.value
+                          if (newStatus === 'rejected') {
+                            setRejectingId(s.id)
+                            setRejectReason(s.motivo_rechazo || '')
+                          } else {
+                            setSelectValues({ ...selectValues, [s.id]: newStatus })
+                            updateStatus(s.id, newStatus, s.motivo_rechazo)
+                          }
+                        }}
+                        className={`px-2 py-1 text-xs sm:text-sm rounded-full border focus:ring-2 focus:border-black outline-none cursor-pointer text-center ${
+                          s.status === 'pending'
+                            ? 'bg-yellow-100 border-yellow-300 text-yellow-800 focus:ring-yellow-400'
+                            : s.status === 'approved'
+                              ? 'bg-green-100 border-green-300 text-green-800 focus:ring-green-400'
+                              : 'bg-red-100 border-red-300 text-red-800 focus:ring-red-400'
+                        }`}
                       >
                         <option value="pending">Pendiente</option>
                         <option value="approved">Aprobado</option>
                         <option value="rejected">Rechazado</option>
                       </select>
                       {s.status === 'rejected' && s.motivo_rechazo && (
-                        <span className="text-xs text-red-600 block mt-1">
+                        <span className="text-xs text-red-600 block mt-1 text-center">
                           {s.motivo_rechazo}
                         </span>
+                      )}
+                    </td>
+                    <td className="px-4 py-3 sm:px-6 sm:py-4 text-sm text-gray-600 hidden sm:table-cell">
+                      {s.reviewed_at ? (
+                        <span title={s.reviewed_by || '—'}>
+                          {formatDate(s.reviewed_at)}
+                          {s.reviewed_by && currentUser && s.reviewed_by === currentUser.id && ' (tú)'}
+                        </span>
+                      ) : (
+                        <span className="text-gray-300">—</span>
                       )}
                     </td>
                     <td className="px-4 py-3 sm:px-6 sm:py-4 text-center w-16 sm:w-20">
@@ -312,6 +500,51 @@ export function ModerationPanel() {
             </table>
           </div>
         </div>
+
+        {/* Controles de paginación */}
+        {filtered.length > 0 && (
+          <div className="mt-6 sm:mt-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="text-xs sm:text-sm text-gray-600">
+              Mostrando <strong>{(currentPage - 1) * pageSize + 1}</strong> a{' '}
+              <strong>{Math.min(currentPage * pageSize, filtered.length)}</strong> de{' '}
+              <strong>{filtered.length}</strong> envíos
+            </div>
+            <div className="flex items-center gap-4">
+              <label className="text-xs sm:text-sm text-gray-600">Por página:</label>
+              <select
+                value={pageSize}
+                onChange={(e) => {
+                  setPageSize(Number(e.target.value))
+                  setCurrentPage(1)
+                }}
+                className="text-xs sm:text-sm border border-gray-300 rounded px-2 py-1 focus:ring-2 focus:ring-black focus:border-black outline-none"
+              >
+                <option value={10}>10</option>
+                <option value={20}>20</option>
+                <option value={50}>50</option>
+              </select>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => setCurrentPage((p) => Math.max(p - 1, 1))}
+                disabled={currentPage === 1}
+                className="px-3 py-1.5 sm:px-4 sm:py-2 text-xs sm:text-sm rounded border border-gray-300 bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed focus:ring-2 focus:ring-black focus:border-black outline-none transition-colors"
+              >
+                Anterior
+              </button>
+              <span className="text-xs sm:text-sm text-gray-600">
+                Página {currentPage} de {totalPages}
+              </span>
+              <button
+                onClick={() => setCurrentPage((p) => Math.min(p + 1, totalPages))}
+                disabled={currentPage === totalPages}
+                className="px-3 py-1.5 sm:px-4 sm:py-2 text-xs sm:text-sm rounded border border-gray-300 bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed focus:ring-2 focus:ring-black focus:border-black outline-none transition-colors"
+              >
+                Siguiente
+              </button>
+            </div>
+          </div>
+        )}
 
         <footer className="mt-8 sm:mt-12 pt-6 sm:pt-8 border-t border-gray-200 text-gray-500 text-xs sm:text-sm">
           <p>Sustantivos Públicos — Panel de moderación</p>
@@ -375,6 +608,77 @@ export function ModerationPanel() {
             </div>
           </div>
         </div>
+      )}
+
+      {/* Modal de error */}
+      {errorModal && (
+        <Modal
+          isOpen={!!errorModal}
+          onClose={() => setErrorModal(null)}
+          title={errorModal.title}
+        >
+          <p className="text-gray-600 text-sm sm:text-base mb-6">
+            {errorModal.message}
+          </p>
+          <div className="flex justify-end">
+            <button
+              onClick={() => setErrorModal(null)}
+              className="px-4 sm:px-6 py-2 sm:py-3 bg-black text-white font-medium rounded hover:bg-gray-800 transition-colors"
+            >
+              Aceptar
+            </button>
+          </div>
+        </Modal>
+      )}
+
+      {/* Modal de motivo de rechazo */}
+      {rejectingId && (
+        <Modal
+          isOpen
+          onClose={() => {
+            setSelectValues((prev) => {
+              const next = { ...prev }
+              delete next[rejectingId]
+              return next
+            })
+            setRejectingId(null)
+          }}
+          title="Rechazar palabra"
+        >
+          <p className="text-gray-600 text-sm sm:text-base mb-6">
+            Ingresá el motivo por el cual se rechaza esta palabra.
+          </p>
+          <div className="mb-6">
+            <label
+              htmlFor="reject-reason"
+              className="block text-sm sm:text-base font-medium text-gray-700 mb-2"
+            >
+              Motivo
+            </label>
+            <textarea
+              id="reject-reason"
+              value={rejectReason}
+              onChange={(e) => setRejectReason(e.target.value)}
+              className="w-full border border-gray-300 rounded-lg px-3 sm:px-4 py-2 sm:py-3 text-sm focus:ring-2 focus:ring-black focus:border-black outline-none"
+              rows={3}
+              placeholder="Ej: no es un sustantivo válido, foto ilegible…"
+            />
+          </div>
+          <div className="flex justify-end gap-3">
+            <button
+              onClick={() => setRejectingId(null)}
+              className="px-4 sm:px-6 py-2 sm:py-3 text-gray-600 font-medium rounded hover:bg-gray-100 transition-colors"
+            >
+              Cancelar
+            </button>
+            <button
+              onClick={confirmReject}
+              className="px-4 sm:px-6 py-2 sm:py-3 bg-red-600 text-white font-medium rounded hover:bg-red-700 transition-colors"
+            >
+              Rechazar
+            </button>
+          </div>
+        </Modal>
       )}
     </div>
   )

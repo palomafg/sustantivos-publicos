@@ -72,6 +72,7 @@ Tabla `submissions` creada en Supabase con las siguientes columnas:
 - `src/components/WordSlot.jsx` — slot con crossfade para vista de barrio (`/ubicacion`) y grupos por letra/categoría.
 - `src/components/HomeSlot.jsx` — slot con crossfade para la Home (`/`).
 - `src/components/LazyImage.jsx` — imagen lazy que nunca deja src en undefined.
+- `src/components/Modal.jsx` — modal reutilizable con estilo suizo/editorial (overlay oscuro, cierre con ×, clic fuera y tecla ESC).
 - `src/components/Navbar.jsx` — navegación principal con enlaces: Archivo, Aportá una palabra, Acerca del archivo, Moderar.
 - `src/components/CriterionSelector.jsx` — selector de criterio (Todos, Ubicación, A-Z, Aspecto).
 - `src/components/UploadForm.jsx` — formulario público de carga (`/aportar`). Conectado a Supabase Storage y tabla `submissions`.
@@ -158,3 +159,45 @@ Tabla `submissions` creada en Supabase con las siguientes columnas:
 - **Contenido de la página**: Título "Acerca del archivo" seguido del texto completo del proyecto (archivo abierto sobre información escrita en la vía pública, pregunta de origen, recorridos por Buenos Aires, sustantivos como categorías, comunicación unidireccional, materialidad tipográfica, órdenes del archivo, hiper-imágenes, archivo colectivo con QR y moderación, crédito a Paloma González, Licenciatura en Artes Electrónicas, UNTREF 2026).
 - **Estilo visual**: mismo diseño suizo/editorial del resto de la web (fuente Inter, negro, mayúsculas con tracking, footer idéntico).
 - **Build**: compila correctamente con `npm run build` (51 módulos transformados, sin errores).
+
+## Decisiones de sesión — Mejoras del panel de moderación (`/moderar`)
+
+Se aplicaron las siguientes mejoras al `ModerationPanel.jsx`:
+
+### 1. UX / Feedback (modales propios del proyecto)
+- Se creó `src/components/Modal.jsx`, un componente reutilizable con estilo suizo/editorial (overlay oscuro `bg-black/80 backdrop-blur-sm`, contenedor blanco con borde y sombra, cierre con ×, clic fuera y tecla ESC).
+- Se eliminaron `alert()` y `prompt()` del navegador. En su lugar se usan modales propios:
+  - **Modal de error**: muestra título y mensaje con botón "Aceptar" (para errores al cambiar estado o eliminar).
+  - **Modal de rechazo**: al seleccionar "Rechazado" en el dropdown, se abre un modal con textarea para escribir el motivo. Botones "Cancelar" y "Rechazar".
+
+### 2. Búsqueda de envíos
+- Input de búsqueda sobre la tabla que filtra por: sustantivo, barrio, categoría, autor, email y motivo de rechazo.
+- Combina con el filtro de estado (Pendientes / Aprobados / Rechazados / Todos).
+- Botón "Limpiar búsqueda" que aparece solo cuando hay texto escrito.
+
+### 3. Ordenamiento de columnas
+- Los encabezados de columna son clickeables (Palabra, Barrio, Categoría, Autor, Email, Estado, Aportado, Revisado).
+- Cada clic cicla entre: ascendente (▲) → descendente (▼) → sin orden (vuelve al orden por defecto).
+- **Orden por defecto**: las pendientes aparecen primero (ordenadas por fecha de aportado, más recientes primero), luego el resto ordenado por fecha de revisión.
+
+### 4. Paginación
+- Select de "Por página" con opciones: 10, 20, 50.
+- Botones "Anterior" / "Siguiente" con indicador "Página X de Y".
+- Al cambiar filtros o búsqueda, se resetea a la página 1.
+
+### 5. Metadatos de revisión
+- Nueva columna **"Aportado"** (fecha `created_at`, formateada en español).
+- La columna **"Revisado"** muestra `reviewed_at` formateado y "(tú)" si el revisado es el usuario autenticado.
+- Al cambiar estado, se guarda `reviewed_at` y `reviewed_by` (usuario autenticado).
+
+### 6. Estado visual en dropdown
+- El dropdown de estado cambia de color según el valor seleccionado:
+  - Pendiente: `bg-yellow-100 border-yellow-300 text-yellow-800`
+  - Aprobado: `bg-green-100 border-green-300 text-green-800`
+  - Rechazado: `bg-red-100 border-red-300 text-red-800`
+- El motivo de rechazo se muestra centrado debajo del select.
+
+### 7. Correcciones de bugs
+- El encabezado "Aportado" ahora ordena por `created_at` (antes ordenaba por `status` por error).
+- La celda de Categoría no duplica el nombre si `categoria_otra` es igual a `categoria_visual`.
+- Se agregó `safelist` en `tailwind.config.js` y clases CSS personalizadas (`stat-selected-pending`, `stat-selected-approved`, `stat-selected-rejected`) en `src/index.css` para evitar que Tailwind PurgeCSS elimine las clases de fondo de las tarjetas de estadísticas.

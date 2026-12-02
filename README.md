@@ -164,6 +164,7 @@ sustantivos-publicos/
 │   │   ├── CriterionSelector.jsx
 │   │   ├── UploadForm.jsx     # Formulario público de carga
 │   │   ├── Login.jsx          # Login de administrador
+│   │   ├── Modal.jsx          # Modal reutilizable con estilo suizo/editorial
 │   │   ├── ModerationPanel.jsx # Panel de moderación
 │   │   ├── WordDetail.jsx     # Detalle de palabra (modal)
 │   │   ├── WordCloud.jsx
@@ -223,9 +224,14 @@ sustantivos-publicos/
 
 El panel `/moderar` permite al administrador:
 
-- **Ver estadísticas**: cantidad de aportes pendientes, aprobados y rechazados.
+- **Ver estadísticas**: cantidad de aportes pendientes, aprobados y rechazados (tarjetas clickeables con filtro).
+- **Buscar**: input de búsqueda por palabra, barrio, categoría, autor, email o motivo de rechazo.
 - **Filtrar**: hacer clic en una estadística para filtrar la tabla por ese estado.
-- **Cambiar estado**: dropdown en cada fila para aprobar o rechazar directamente.
+- **Ordenar**: hacer clic en los encabezados de columna para ordenar asc/desc/sin orden.
+- **Cambiar estado**: dropdown en cada fila que cambia de color según el estado (pendiente=amarillo, aprobado=verde, rechazado=rojo).
+- **Rechazar con motivo**: al seleccionar "Rechazado", se abre un modal para escribir el motivo.
+- **Paginar**: controles de paginación (10, 20 o 50 por página, Anterior/Siguiente).
+- **Ver metadatos**: columnas "Aportado" (fecha de creación) y "Revisado" (fecha y usuario que revisó).
 - **Eliminar**: botón X roja que abre un modal de confirmación para borrar permanentemente.
 - **Ver foto grande**: hacer clic en la miniatura para ver la imagen a tamaño completo.
 - **Cerrar sesión**: botón en el header.

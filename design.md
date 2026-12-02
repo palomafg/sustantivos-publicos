@@ -126,6 +126,7 @@ El `current` se fija según la vista:
 - Ruta: `/moderar` → `src/components/ModerationPanel.jsx`.
 - Requiere autenticación: si no hay sesión, redirige a `/login`.
 - Ruta de login: `/login` → `src/components/Login.jsx`.
+- Componente modal reutilizable: `src/components/Modal.jsx` (overlay oscuro, cierre con ×, clic fuera y tecla ESC).
 
 ### Header del panel
 - Línea 1: botón "← Volver al archivo" (izquierda) y botón "Cerrar sesión" (derecha).
@@ -140,21 +141,43 @@ El `current` se fija según la vista:
 - Número: centrado vertical y horizontalmente, en grande (`text-2xl sm:text-4xl font-extrabold`), color según estado.
 - Al hacer clic en un contenedor, se filtra la tabla por ese estado (Pendientes / Aprobados / Rechazados).
 - Al hacer clic nuevamente, se quita el filtro y se muestra "todos".
-- El contenedor activo se resalta con borde de color más intenso (`border-2 border-yellow-500 bg-yellow-200`, etc.) y sombra de color.
+- El contenedor activo se resalta con fondo coloreado (`bg-yellow-200`, `bg-green-200`, `bg-red-200`), borde de color más intenso (`border-2`) y anillo de color (`ring-2`).
+
+### Barra de búsqueda
+- Input de texto sobre la tabla con placeholder "Buscar palabra, barrio, autor, email o categoría…".
+- Filtra por: sustantivo, barrio, categoría, categoría otra, autor, email y motivo de rechazo.
+- Combina con el filtro de estado activo.
+- Botón "Limpiar búsqueda" aparece solo cuando hay texto escrito.
 
 ### Tabla de envíos
-- Columnas: Foto, Palabra, Barrio, Categoría, Autor, Email, Estado, Eliminar.
+- Columnas: Foto, Palabra, Barrio, Categoría, Autor, Email, Aportado, Estado, Revisado, Eliminar.
 - Foto: miniatura `w-12 h-12 sm:w-16 sm:h-16`, clickeable para abrir modal de foto grande.
-- Estado: dropdown (`<select>`) para cambiar entre Pendiente / Aprobado / Rechazado. Al cambiar, se actualiza en Supabase.
-- Si el estado es Rechazado y hay motivo, se muestra debajo del dropdown.
-- Eliminar: botón X roja circular (`w-8 h-8 sm:w-10 sm:h-10 bg-red-100 hover:bg-red-200 rounded-full`) que abre un modal de confirmación.
+- **Aportado**: fecha `created_at` formateada en español (ej: `12/05/2026 14:30`).
+- **Estado**: dropdown (`<select>`) que cambia de color según el valor:
+  - Pendiente: fondo amarillo, texto amarillo-800.
+  - Aprobado: fondo verde, texto verde-800.
+  - Rechazado: fondo rojo, texto rojo-800.
+  - Si el estado es Rechazado y hay motivo, se muestra el motivo centrado debajo del select.
+- **Revisado**: fecha `reviewed_at` formateada. Muestra "(tú)" si el revisado es el usuario autenticado.
+- Ordenamiento: los encabezados de columna son clickeables (ciclo asc → desc → sin orden).
+- Eliminar: botón X roja circular que abre un modal de confirmación.
 - Modal de eliminación: fondo oscuro `bg-black/80 backdrop-blur-sm`, recuadro blanco centrado con título, mensaje de confirmación, botón Cancelar y botón Eliminar (rojo).
+
+### Paginación
+- Select de "Por página" con opciones: 10, 20, 50.
+- Botones "Anterior" / "Siguiente" con indicador "Página X de Y".
+- Al cambiar filtros o búsqueda, se resetea a la página 1.
+- Orden por defecto: las pendientes aparecen primero (ordenadas por fecha de aportado), luego el resto ordenado por fecha de revisión.
 
 ### Modal de foto grande
 - Al hacer clic en la foto de una fila se abre un modal oscuro (`bg-black/90 backdrop-blur-sm`).
 - Imagen a tamaño completo con bordes redondeados y sombra.
 - Botón X en la esquina superior derecha para cerrar.
 - Clic fuera del recuadro también cierra el modal.
+
+### Modales de feedback (reemplazan alert() y prompt())
+- **Modal de error**: muestra título y mensaje con botón "Aceptar". Se usa para errores al cambiar estado o eliminar.
+- **Modal de rechazo**: al seleccionar "Rechazado" en el dropdown, se abre un modal con textarea para escribir el motivo. Botones "Cancelar" y "Rechazar".
 
 ### Pantalla de login (`/login`)
 - Centrada en pantalla, sobre fondo blanco.
