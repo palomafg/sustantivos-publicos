@@ -154,8 +154,9 @@ El `current` se fija según la vista:
 - Botón "Limpiar búsqueda" aparece solo cuando hay texto escrito.
 
 ### Tabla de envíos
-- Columnas: Foto, Palabra, Barrio, Categoría, Autor, Email, Aportado, Estado, Revisado, Eliminar.
+- Columnas: Foto, Palabra, Barrio, Categoría, Autor, Email, Aportado, Estado, Revisado, Eliminar, Editar.
 - Foto: miniatura `w-12 h-12 sm:w-16 sm:h-16`, clickeable para abrir modal de foto grande.
+- **Palabra, Barrio, Categoría**: celdas clickeables que se convierten en `<input>` para editar el valor. Los cambios se guardan en Supabase al presionar Enter o el botón "Guardar". Se pueden cancelar con Escape o el botón "Cancelar".
 - **Aportado**: fecha `created_at` formateada en español (ej: `12/05/2026 14:30`).
 - **Estado**: dropdown (`<select>`) que cambia de color según el valor:
   - Pendiente: fondo amarillo, texto amarillo-800.
@@ -166,6 +167,7 @@ El `current` se fija según la vista:
 - Ordenamiento: los encabezados de columna son clickeables (ciclo asc → desc → sin orden).
 - Eliminar: botón X roja circular que abre un modal de confirmación.
 - Modal de eliminación: fondo oscuro `bg-black/80 backdrop-blur-sm`, recuadro blanco centrado con título, mensaje de confirmación, botón Cancelar y botón Eliminar (rojo).
+- Columna "Editar": muestra botones "Guardar" y "Cancelar" solo cuando se está editando un registro.
 
 ### Paginación
 - Select de "Por página" con opciones: 10, 20, 50.

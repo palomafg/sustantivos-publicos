@@ -205,3 +205,11 @@ Se aplicaron las siguientes mejoras al `ModerationPanel.jsx`:
 - El encabezado "Aportado" ahora ordena por `created_at` (antes ordenaba por `status` por error).
 - La celda de Categoría no duplica el nombre si `categoria_otra` es igual a `categoria_visual`.
 - Se agregó `safelist` en `tailwind.config.js` y clases CSS personalizadas (`stat-selected-pending`, `stat-selected-approved`, `stat-selected-rejected`) en `src/index.css` para evitar que Tailwind PurgeCSS elimine las clases de fondo de las tarjetas de estadísticas.
+
+### 8. Edición de campos de aporte (Palabra, Barrio, Categoría)
+- Las celdas de **Palabra**, **Barrio** y **Categoría** en la tabla son ahora clickeables para editar su valor.
+- Al hacer clic en una celda, se muestra un `<input>` con el valor actual para editar.
+- Se pueden editar varios campos de un mismo registro antes de guardar.
+- Al presionar **Enter** o hacer clic en el botón "Guardar", los cambios se persisten en Supabase.
+- Al presionar **Escape** o hacer clic en "Cancelar", se descartan los cambios.
+- Se agregó una columna "Editar" al final de la tabla con los botones "Guardar" y "Cancelar" que aparecen solo cuando se está editando un registro.

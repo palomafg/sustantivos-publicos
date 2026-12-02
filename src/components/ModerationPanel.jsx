@@ -22,6 +22,9 @@ export function ModerationPanel() {
   const [currentPage, setCurrentPage] = useState(1)
   const [pageSize, setPageSize] = useState(10) // 10, 20 o 50
   const [currentUser, setCurrentUser] = useState(null) // usuario autenticado (para mostrar quién revisó)
+  const [editingId, setEditingId] = useState(null) // id del registro que se está editando
+  const [editingField, setEditingField] = useState(null) // campo que se está editando
+  const [editValues, setEditValues] = useState({}) // id -> { sustantivo, barrio, categoria_visual, categoria_otra }
 
   // Verificar sesión de administrador al montar
   useEffect(() => {
@@ -83,6 +86,37 @@ export function ModerationPanel() {
       setErrorModal({ title: 'Error al cambiar estado', message: error.message })
       return
     }
+    fetchSubmissions()
+  }
+
+  // Guardar cambios de edición de campos (palabra, barrio, categoría)
+  const saveEdit = async (id) => {
+    const values = editValues[id]
+    if (!values) return
+
+    const updates = {}
+    if (values.sustantivo !== undefined) updates.sustantivo = values.sustantivo.trim()
+    if (values.barrio !== undefined) updates.barrio = values.barrio.trim()
+    if (values.categoria_visual !== undefined) updates.categoria_visual = values.categoria_visual.trim()
+    if (values.categoria_otra !== undefined) updates.categoria_otra = values.categoria_otra.trim() || null
+
+    const { error } = await supabase
+      .from('submissions')
+      .update(updates)
+      .eq('id', id)
+
+    if (error) {
+      setErrorModal({ title: 'Error al guardar cambios', message: error.message })
+      return
+    }
+
+    setEditingId(null)
+    setEditingField(null)
+    setEditValues((prev) => {
+      const next = { ...prev }
+      delete next[id]
+      return next
+    })
     fetchSubmissions()
   }
 
@@ -408,6 +442,9 @@ export function ModerationPanel() {
                   <th className="px-4 py-3 sm:px-6 sm:py-4 text-xs sm:text-sm font-bold text-gray-600 uppercase tracking-wider text-center w-16 sm:w-20">
                     Eliminar
                   </th>
+                  <th className="px-4 py-3 sm:px-6 sm:py-4 text-xs sm:text-sm font-bold text-gray-600 uppercase tracking-wider text-center w-24 sm:w-28 hidden sm:table-cell">
+                    Editar
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -426,16 +463,143 @@ export function ModerationPanel() {
                         }
                       />
                     </td>
-                    <td className="px-4 py-3 sm:px-6 sm:py-4 text-sm sm:text-base font-medium text-gray-900">
-                      {s.sustantivo}
-                    </td>
-                    <td className="px-4 py-3 sm:px-6 sm:py-4 text-sm text-gray-600 hidden sm:table-cell">
-                      {s.barrio}
-                    </td>
-                    <td className="px-4 py-3 sm:px-6 sm:py-4 text-sm text-gray-600 hidden sm:table-cell">
-                      {s.categoria_visual}
-                      {s.categoria_otra && s.categoria_otra !== s.categoria_visual && ` (${s.categoria_otra})`}
-                    </td>
+                    {editingId === s.id && editingField === 'sustantivo' ? (
+                      <td className="px-4 py-3 sm:px-6 sm:py-4">
+                        <input
+                          autoFocus
+                          value={editValues[s.id]?.sustantivo ?? s.sustantivo}
+                          onChange={(e) => {
+                            setEditValues((prev) => ({
+                              ...prev,
+                              [s.id]: {
+                                ...(prev[s.id] || {}),
+                                sustantivo: e.target.value,
+                              },
+                            }))
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') saveEdit(s.id)
+                            if (e.key === 'Escape') {
+                              setEditingId(null)
+                              setEditingField(null)
+                              setEditValues((prev) => {
+                                const next = { ...prev }
+                                delete next[s.id]
+                                return next
+                              })
+                            }
+                          }}
+                          className="w-full border border-gray-300 rounded px-2 py-1 text-sm sm:text-base font-medium text-gray-900 text-center focus:ring-2 focus:ring-black focus:border-black outline-none bg-white"
+                        />
+                      </td>
+                    ) : (
+                      <td
+                        className="px-4 py-3 sm:px-6 sm:py-4 text-sm sm:text-base font-medium text-gray-900 text-center cursor-pointer hover:bg-gray-50"
+                        onClick={() => {
+                          setEditingId(s.id)
+                          setEditingField('sustantivo')
+                          setEditValues((prev) => ({
+                            ...prev,
+                            [s.id]: { ...(prev[s.id] || {}), sustantivo: s.sustantivo },
+                          }))
+                        }}
+                      >
+                        {s.sustantivo}
+                      </td>
+                    )}
+                    {editingId === s.id && editingField === 'barrio' ? (
+                      <td className="px-4 py-3 sm:px-6 sm:py-4 hidden sm:table-cell">
+                        <input
+                          autoFocus
+                          value={editValues[s.id]?.barrio ?? s.barrio}
+                          onChange={(e) => {
+                            setEditValues((prev) => ({
+                              ...prev,
+                              [s.id]: {
+                                ...(prev[s.id] || {}),
+                                barrio: e.target.value,
+                              },
+                            }))
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') saveEdit(s.id)
+                            if (e.key === 'Escape') {
+                              setEditingId(null)
+                              setEditingField(null)
+                              setEditValues((prev) => {
+                                const next = { ...prev }
+                                delete next[s.id]
+                                return next
+                              })
+                            }
+                          }}
+                          className="w-full border border-gray-300 rounded px-2 py-1 text-sm text-gray-600 text-center focus:ring-2 focus:ring-black focus:border-black outline-none bg-white"
+                        />
+                      </td>
+                    ) : (
+                      <td
+                        className="px-4 py-3 sm:px-6 sm:py-4 text-sm text-gray-600 text-center hidden sm:table-cell cursor-pointer hover:bg-gray-50"
+                        onClick={() => {
+                          setEditingId(s.id)
+                          setEditingField('barrio')
+                          setEditValues((prev) => ({
+                            ...prev,
+                            [s.id]: { ...(prev[s.id] || {}), barrio: s.barrio },
+                          }))
+                        }}
+                      >
+                        {s.barrio}
+                      </td>
+                    )}
+                    {editingId === s.id && editingField === 'categoria_visual' ? (
+                      <td className="px-4 py-3 sm:px-6 sm:py-4 hidden sm:table-cell">
+                        <input
+                          autoFocus
+                          value={editValues[s.id]?.categoria_visual ?? s.categoria_visual}
+                          onChange={(e) => {
+                            setEditValues((prev) => ({
+                              ...prev,
+                              [s.id]: {
+                                ...(prev[s.id] || {}),
+                                categoria_visual: e.target.value,
+                              },
+                            }))
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') saveEdit(s.id)
+                            if (e.key === 'Escape') {
+                              setEditingId(null)
+                              setEditingField(null)
+                              setEditValues((prev) => {
+                                const next = { ...prev }
+                                delete next[s.id]
+                                return next
+                              })
+                            }
+                          }}
+                          className="w-full border border-gray-300 rounded px-2 py-1 text-sm text-gray-600 text-center focus:ring-2 focus:ring-black focus:border-black outline-none bg-white"
+                        />
+                      </td>
+                    ) : (
+                      <td
+                        className="px-4 py-3 sm:px-6 sm:py-4 text-sm text-gray-600 text-center hidden sm:table-cell cursor-pointer hover:bg-gray-50"
+                        onClick={() => {
+                          setEditingId(s.id)
+                          setEditingField('categoria_visual')
+                          setEditValues((prev) => ({
+                            ...prev,
+                            [s.id]: {
+                              ...(prev[s.id] || {}),
+                              categoria_visual: s.categoria_visual,
+                              categoria_otra: s.categoria_otra,
+                            },
+                          }))
+                        }}
+                      >
+                        {s.categoria_visual}
+                        {s.categoria_otra && s.categoria_otra !== s.categoria_visual && ` (${s.categoria_otra})`}
+                      </td>
+                    )}
                     <td className="px-4 py-3 sm:px-6 sm:py-4 text-sm text-gray-600">
                       {s.nombre}
                     </td>
@@ -494,6 +658,32 @@ export function ModerationPanel() {
                         ×
                       </button>
                     </td>
+                    {editingId === s.id && (
+                      <td className="px-4 py-3 sm:px-6 sm:py-4 text-center w-24 sm:w-28">
+                        <div className="flex justify-center gap-2">
+                          <button
+                            onClick={() => saveEdit(s.id)}
+                            className="px-3 sm:px-4 py-1.5 sm:py-2 bg-black text-white text-xs sm:text-sm font-medium rounded hover:bg-gray-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                          >
+                            Guardar
+                          </button>
+                          <button
+                            onClick={() => {
+                              setEditingId(null)
+                              setEditingField(null)
+                              setEditValues((prev) => {
+                                const next = { ...prev }
+                                delete next[s.id]
+                                return next
+                              })
+                            }}
+                            className="px-3 sm:px-4 py-1.5 sm:py-2 text-gray-600 font-medium rounded hover:bg-gray-100 transition-colors"
+                          >
+                            Cancelar
+                          </button>
+                        </div>
+                      </td>
+                    )}
                   </tr>
                 ))}
               </tbody>

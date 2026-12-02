@@ -231,6 +231,7 @@ El panel `/moderar` permite al administrador:
 - **Cambiar estado**: dropdown en cada fila que cambia de color según el estado (pendiente=amarillo, aprobado=verde, rechazado=rojo).
 - **Rechazar con motivo**: al seleccionar "Rechazado", se abre un modal para escribir el motivo.
 - **Paginar**: controles de paginación (10, 20 o 50 por página, Anterior/Siguiente).
+- **Editar campos**: hacer clic en Palabra, Barrio o Categoría para editar el valor directamente en la tabla. Guardar con Enter o botón "Guardar".
 - **Ver metadatos**: columnas "Aportado" (fecha de creación) y "Revisado" (fecha y usuario que revisó).
 - **Eliminar**: botón X roja que abre un modal de confirmación para borrar permanentemente.
 - **Ver foto grande**: hacer clic en la miniatura para ver la imagen a tamaño completo.

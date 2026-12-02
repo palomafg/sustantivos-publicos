@@ -258,6 +258,11 @@ Se implementaron las siguientes mejoras al panel de moderación (ver AGENTS.md p
 - Dropdown de estado cambia de color (pendiente=amarillo, aprobado=verde, rechazado=rojo).
 - Motivo de rechazo centrado debajo del select.
 
+### ✅ Edición de campos de aporte
+- Las celdas de Palabra, Barrio y Categoría son editables directamente en la tabla.
+- Los cambios se persisten en Supabase al guardar.
+- Soporte para cancelar con Escape o botón "Cancelar".
+
 ### ✅ Correcciones de bugs
 - Encabezado "Aportado" ordena por `created_at` (no por `status`).
 - Categoría no se duplica cuando `categoria_otra` == `categoria_visual`.
