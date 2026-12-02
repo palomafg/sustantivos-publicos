@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect, useCallback } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { Navbar } from './Navbar'
+import { Modal } from './Modal'
 import { supabase } from '../lib/supabase'
 
 /* ------------------------------------------------------------------ */
@@ -34,16 +35,9 @@ const BARRIOS_CABA = [
   'Villa Urquiza',
 ]
 
-const CATEGORIAS_VISUAL = [
-  'estencil',
-  'luminoso',
-  'manuscrito',
-  'imprenta mayúscula',
-  'cursiva',
-  'sobre vidrio',
-  'relieve',
-  'otro',
-]
+/* Tipos MIME permitidos y tamaño máximo para la foto */
+const MAX_FILE_SIZE = 5 * 1024 * 1024 // 5 MB
+const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif']
 
 /* ------------------------------------------------------------------ */
 /*  Pantalla de éxito                                                 */
@@ -66,7 +60,7 @@ function SuccessState({ navigate }) {
         <div className="flex flex-col sm:flex-row gap-4 sm:gap-6 lg:gap-8 justify-center">
           <button
             onClick={() => {
-              window.location.href = '/sustantivos-publicos/aportar'
+              window.location.reload()
             }}
             className="w-full sm:w-auto flex items-center justify-center gap-2 bg-gray-100 text-gray-900 font-medium py-3 sm:py-4 rounded-lg hover:bg-gray-200 transition-colors text-sm sm:text-base px-4 sm:px-6 lg:px-8"
           >
@@ -107,11 +101,17 @@ export function UploadForm() {
   const [submitting, setSubmitting] = useState(false)
   const [submitted, setSubmitted] = useState(false)
   const [errors, setErrors] = useState({})
+  const [errorModal, setErrorModal] = useState(null) // { title, message } | null
+
+  /* Estado de categorías visuales (cargado desde Supabase) */
+  const [categoriasDisponibles, setCategoriasDisponibles] = useState([])
+  const [categoriasLoading, setCategoriasLoading] = useState(true)
 
   /* Estado del selector de barrio */
   const [barrioSearch, setBarrioSearch] = useState('')
   const [filteredBarrios, setFilteredBarrios] = useState(BARRIOS_CABA)
   const [barrioDropdownOpen, setBarrioDropdownOpen] = useState(false)
+  const [barrioFocusedIndex, setBarrioFocusedIndex] = useState(-1)
   const barrioContainerRef = useRef(null)
 
   /* ------------------------------------------------------------------ */
@@ -131,6 +131,14 @@ export function UploadForm() {
 
     if (!form.barrio) {
       newErrors.barrio = 'Seleccioná un barrio'
+    } else if (!BARRIOS_CABA.includes(form.barrio)) {
+      newErrors.barrio = 'Seleccioná un barrio de la lista'
+    }
+
+    if (!form.categoriaVisual) {
+      newErrors.categoriaVisual = 'Seleccioná una categoría visual'
+    } else if (form.categoriaVisual === 'otro' && !form.categoriaOtra.trim()) {
+      newErrors.categoriaVisual = 'Escribí la categoría'
     }
 
     if (!form.nombre.trim()) {
@@ -160,17 +168,63 @@ export function UploadForm() {
     setBarrioSearch(barrio)
     setFilteredBarrios(BARRIOS_CABA)
     setBarrioDropdownOpen(false)
+    setBarrioFocusedIndex(-1)
     clearError('barrio')
+  }
+
+  const handleBarrioBlur = () => {
+    const val = barrioSearch.trim()
+    if (BARRIOS_CABA.includes(val)) {
+      // Si lo escrito coincide exactamente con un barrio de la lista, lo confirma
+      setForm({ ...form, barrio: val })
+      clearError('barrio')
+    } else if (val && !form.barrio) {
+      // Si escribió algo que no está en la lista y no hay barrio seleccionado, limpia
+      setBarrioSearch('')
+      setForm({ ...form, barrio: '' })
+    }
+  }
+
+  const handleBarrioKeyDown = (e) => {
+    if (!barrioDropdownOpen || filteredBarrios.length === 0) return
+
+    if (e.key === 'ArrowDown') {
+      e.preventDefault()
+      setBarrioFocusedIndex((prev) =>
+        prev >= filteredBarrios.length - 1 ? 0 : prev + 1
+      )
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault()
+      setBarrioFocusedIndex((prev) =>
+        prev <= 0 ? filteredBarrios.length - 1 : prev - 1
+      )
+    } else if (e.key === 'Enter') {
+      e.preventDefault()
+      if (barrioFocusedIndex >= 0) {
+        selectBarrio(filteredBarrios[barrioFocusedIndex])
+      }
+    } else if (e.key === 'Escape') {
+      setBarrioDropdownOpen(false)
+      setBarrioFocusedIndex(-1)
+    }
+  }
+
+  const handleBarrioItemFocus = (index) => {
+    setBarrioFocusedIndex(index)
+  }
+
+  const handleBarrioItemBlur = () => {
+    setBarrioFocusedIndex(-1)
   }
 
   const handleBarrioSearchChange = (e) => {
     const val = e.target.value
     setBarrioSearch(val)
-    setForm({ ...form, barrio: val })
     setFilteredBarrios(
       BARRIOS_CABA.filter((b) => b.toLowerCase().includes(val.toLowerCase())),
     )
     setBarrioDropdownOpen(true)
+    setBarrioFocusedIndex(-1)
     clearError('barrio')
   }
 
@@ -179,10 +233,37 @@ export function UploadForm() {
     const handleClickOutside = (e) => {
       if (barrioContainerRef.current && !barrioContainerRef.current.contains(e.target)) {
         setBarrioDropdownOpen(false)
+        setBarrioFocusedIndex(-1)
       }
     }
     document.addEventListener('mousedown', handleClickOutside)
     return () => document.removeEventListener('mousedown', handleClickOutside)
+  }, [])
+
+  /* Cargar categorías visuales desde palabras aprobadas en Supabase */
+  useEffect(() => {
+    const fetchCategorias = async () => {
+      try {
+        const { data, error } = await supabase
+          .from('submissions')
+          .select('categoria_visual')
+          .eq('status', 'approved')
+
+        if (error) throw error
+
+        const categoriasUnicas = Array.from(
+          new Set((data || []).map((s) => s.categoria_visual).filter(Boolean)),
+        ).sort()
+        setCategoriasDisponibles(categoriasUnicas)
+      } catch (err) {
+        console.error('Error al cargar categorías:', err)
+        setCategoriasDisponibles([])
+      } finally {
+        setCategoriasLoading(false)
+      }
+    }
+
+    fetchCategorias()
   }, [])
 
   /* ------------------------------------------------------------------ */
@@ -192,6 +273,20 @@ export function UploadForm() {
   const handleFileChange = (e) => {
     const f = e.target.files[0]
     if (f) {
+      if (!ALLOWED_IMAGE_TYPES.includes(f.type)) {
+        setErrors((prev) => ({
+          ...prev,
+          foto: 'El archivo debe ser una imagen (JPG, PNG, WEBP o GIF)',
+        }))
+        return
+      }
+      if (f.size > MAX_FILE_SIZE) {
+        setErrors((prev) => ({
+          ...prev,
+          foto: 'La imagen no debe superar los 5 MB',
+        }))
+        return
+      }
       setPreview(URL.createObjectURL(f))
       setPreviewFile(f)
       clearError('foto')
@@ -256,7 +351,10 @@ export function UploadForm() {
       window.scrollTo(0, 0)
     } catch (error) {
       console.error('Error al enviar:', error)
-      alert('Hubo un error al enviar tu aporte. Intentalo de nuevo.')
+      setErrorModal({
+        title: 'Error al enviar',
+        message: 'Hubo un error al enviar tu aporte. Intentalo de nuevo.',
+      })
       setSubmitting(false)
     }
   }
@@ -269,7 +367,7 @@ export function UploadForm() {
     return <SuccessState navigate={navigate} />
   }
 
-  const barrioSeleccionado = form.barrio || ''
+
 
   return (
     <div className="min-h-screen bg-white">
@@ -447,12 +545,18 @@ export function UploadForm() {
                   ref={barrioInputRef}
                   id="barrio-selector"
                   type="text"
-                  value={barrioSeleccionado || barrioSearch}
+                  value={barrioSearch}
                   onChange={handleBarrioSearchChange}
-                  onFocus={() => setBarrioDropdownOpen(true)}
+                  onBlur={handleBarrioBlur}
+                  onFocus={() => {
+                    setBarrioDropdownOpen(true)
+                    setBarrioFocusedIndex(-1)
+                  }}
+                  onKeyDown={handleBarrioKeyDown}
                   onClick={(e) => {
                     e.stopPropagation()
                     setBarrioDropdownOpen(true)
+                    setBarrioFocusedIndex(-1)
                   }}
                   placeholder="Buscar barrio…"
                   className="w-full border rounded-lg px-3 sm:px-4 py-2 sm:py-3 text-sm focus:ring-2 focus:ring-black focus:border-black outline-none cursor-pointer"
@@ -465,14 +569,25 @@ export function UploadForm() {
                 {barrioDropdownOpen && filteredBarrios.length > 0 && (
                   <div
                     id="barrio-dropdown"
+                    role="listbox"
+                    aria-label="Barrios de CABA"
                     className="absolute z-50 w-full bg-white border border-gray-200 rounded-lg shadow-xl mt-1 max-h-64 overflow-y-auto"
                   >
-                    {filteredBarrios.map((b) => (
+                    {filteredBarrios.map((b, index) => (
                       <button
                         key={b}
                         type="button"
+                        role="option"
+                        aria-selected={barrioFocusedIndex === index}
+                        tabIndex={barrioFocusedIndex === index ? 0 : -1}
                         onClick={() => selectBarrio(b)}
-                        className="w-full text-left px-3 py-2.5 text-sm hover:bg-gray-50 border-b border-gray-50 last:border-b-0"
+                        onFocus={() => handleBarrioItemFocus(index)}
+                        onBlur={handleBarrioItemBlur}
+                        className={`w-full text-left px-3 py-2.5 text-sm border-b border-gray-50 last:border-b-0 ${
+                          barrioFocusedIndex === index
+                            ? 'bg-gray-100 text-black font-medium'
+                            : 'hover:bg-gray-50'
+                        }`}
                       >
                         {b}
                       </button>
@@ -491,54 +606,93 @@ export function UploadForm() {
             {/* ---------- 4. Categoría visual ---------- */}
             <div>
               <label
-                className="block text-xs sm:text-sm font-medium text-gray-700 mb-1 sm:mb-2"
+                htmlFor="categoria-visual"
+                className="block text-xs sm:text-sm font-medium text-gray-700 mb-1 sm:mb-2 flex items-center gap-1"
               >
-                Categoría visual (opcional)
+                Categoría visual
+                <span className="text-red-500" aria-hidden="true">
+                  *
+                </span>
               </label>
               <div className="flex flex-wrap gap-2">
-                {CATEGORIAS_VISUAL.map((cat) => {
-                  const selected = form.categoriaVisual === cat
-                  return (
+                {categoriasLoading ? (
+                  <span className="text-xs text-gray-500">Cargando categorías…</span>
+                ) : categoriasDisponibles.length === 0 ? (
+                  <span className="text-xs text-gray-500">No hay categorías disponibles.</span>
+                ) : (
+                  <>
+                    {categoriasDisponibles.map((cat) => {
+                      const selected = form.categoriaVisual === cat
+                      return (
+                        <button
+                          key={cat}
+                          type="button"
+                          onClick={() => {
+                            clearError('categoriaVisual')
+                            setForm({
+                              ...form,
+                              categoriaVisual: cat,
+                              categoriaOtra: '',
+                            })
+                          }}
+                          className={`px-3 py-1.5 text-xs sm:text-sm rounded-full border transition-colors ${
+                            selected
+                              ? 'bg-black text-white border-black'
+                              : 'bg-white text-gray-600 border-gray-300 hover:border-gray-500'
+                          }`}
+                        >
+                          {cat}
+                        </button>
+                      )
+                    })}
+                    {/* Chip "otro" para agregar categoría libre */}
                     <button
-                      key={cat}
+                      key="otro"
                       type="button"
                       onClick={() => {
-                        if (cat === 'otro') {
-                          setForm({
-                            ...form,
-                            categoriaVisual: 'otro',
-                            categoriaOtra: '',
-                          })
-                        } else {
-                          setForm({
-                            ...form,
-                            categoriaVisual: cat,
-                            categoriaOtra: '',
-                          })
-                        }
+                        clearError('categoriaVisual')
+                        setForm({
+                          ...form,
+                          categoriaVisual: 'otro',
+                          categoriaOtra: '',
+                        })
                       }}
                       className={`px-3 py-1.5 text-xs sm:text-sm rounded-full border transition-colors ${
-                        selected
+                        form.categoriaVisual === 'otro'
                           ? 'bg-black text-white border-black'
                           : 'bg-white text-gray-600 border-gray-300 hover:border-gray-500'
                       }`}
                     >
-                      {cat}
+                      otro
                     </button>
-                  )
-                })}
+                  </>
+                )}
               </div>
 
               {form.categoriaVisual === 'otro' && (
-                <input
-                  type="text"
-                  value={form.categoriaOtra}
-                  onChange={(e) =>
-                    setForm({ ...form, categoriaOtra: e.target.value })
-                  }
-                  placeholder="Escribí la categoría"
-                  className="mt-2 sm:mt-3 w-full border border-gray-300 rounded-lg px-3 sm:px-4 py-2 sm:py-3 text-sm focus:ring-2 focus:ring-black focus:border-black outline-none"
-                />
+                <>
+                  <input
+                    type="text"
+                    value={form.categoriaOtra}
+                    onChange={(e) => {
+                      setForm({ ...form, categoriaOtra: e.target.value })
+                      clearError('categoriaVisual')
+                    }}
+                    placeholder="Escribí la categoría"
+                    className={`mt-2 sm:mt-3 w-full border rounded-lg px-3 sm:px-4 py-2 sm:py-3 text-sm focus:ring-2 focus:ring-black focus:border-black outline-none ${errors.categoriaVisual ? 'border-red-500 focus:ring-red-500 focus:border-red-500' : 'border-gray-300'}`}
+                    aria-invalid={!!errors.categoriaVisual}
+                    aria-describedby={errors.categoriaVisual ? 'error-categoria-visual' : undefined}
+                  />
+                  {errors.categoriaVisual && (
+                    <p
+                      id="error-categoria-visual"
+                      className="text-xs text-red-500 mt-1"
+                      role="alert"
+                    >
+                      {errors.categoriaVisual}
+                    </p>
+                  )}
+                </>
               )}
             </div>
 
@@ -619,6 +773,27 @@ export function UploadForm() {
           </form>
         </div>
       </main>
-    </div>
+
+        {/* Modal de error */}
+        {errorModal && (
+          <Modal
+            isOpen={!!errorModal}
+            onClose={() => setErrorModal(null)}
+            title={errorModal.title}
+          >
+            <p className="text-gray-600 text-sm sm:text-base mb-6">
+              {errorModal.message}
+            </p>
+            <div className="flex justify-end">
+              <button
+                onClick={() => setErrorModal(null)}
+                className="px-4 sm:px-6 py-2 sm:py-3 bg-black text-white font-medium rounded hover:bg-gray-800 transition-colors"
+              >
+                Aceptar
+              </button>
+            </div>
+          </Modal>
+        )}
+      </div>
   )
 }

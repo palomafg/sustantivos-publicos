@@ -191,15 +191,19 @@ Se detectó que el navegador crasheaba en mobile al cargar `/ubicacion` y la Hom
 - **Título**: "Aportá una palabra" (con tilde, centrado). Se eliminó el subtítulo.
 - **Orden de campos**: 1. Foto, 2. Sustantivo, 3. Barrio, 4. Categoría visual, 5. Nombre, 6. Email.
 - **Foto**: dos botones horizontales ("Desde la galería" y "Tomar foto") con iconos SVG minimalistas estilo editorial (trazo 1.5px, gris-600, hover negro). `capture="environment"` para cámara trasera en móvil. Los inputs de archivo usan `sr-only` en lugar de `hidden`. Vista previa centrada con botón "Quitar foto" (X roja en círculo rojo, esquina superior derecha tocando la esquina de la foto).
+- **Validación de imagen**: antes de aceptar el archivo se verifica que el tipo MIME sea `image/jpeg`, `image/png`, `image/webp` o `image/gif`, y que el tamaño no supere los 5 MB. Mensajes de error en español bajo el campo.
 - **Barrio**: 24 barrios de CABA ordenados alfabéticamente (Almagro, Balvanera, Barracas, Belgrano, Boedo, Caballito, Centro, Congreso, Floresta, La Boca, Liniers, Mataderos, Montserrat, Núñez, Palermo, Parque Patricios, Recoleta, Saavedra, San Telmo, Villa Crespo, Villa del Parque, Villa General Mitre, Villa Pueyrredón, Villa Urquiza). Sin opción "Otro". Desplegable buscable con filtro en tiempo real. Se cierra al seleccionar un barrio o al hacer clic fuera. Se eliminó el botón "Usar mi ubicación actual".
-- **Categoría visual**: chips predefinidos (estencil, luminoso, manuscrito, imprenta mayúscula, cursiva, sobre vidrio, relieve) + chip "otro" con input de texto libre.
+  - **Validación de barrio**: solo se aceptan barrios de la lista cerrada. Al escribir texto que no coincide con ningún barrio de la lista y salir del campo, se limpia la selección. El envío rechaza barrios que no estén en la lista.
+  - **Navegación por teclado**: el desplegable de barrio soporta flechas arriba/abajo para navegar, Enter para seleccionar y Escape para cerrar. Estados ARIA (`role="listbox"`, `role="option"`, `aria-selected`, `tabIndex`) para accesibilidad.
+- **Categoría visual**: chips cargados dinámicamente desde Supabase (categorías únicas de palabras con `status = 'approved'`, ordenadas alfabéticamente) + chip "otro" con input de texto libre para agregar una categoría nueva. La categoría es obligatoria: si se elige "otro" se requiere escribir el texto libre.
 - **Validación**: mensajes en español bajo cada campo con `role="alert"`, `aria-invalid` en inputs con error, `htmlFor` asociado a cada input. Email opcional. Campos obligatorios marcados con `*`.
+- **Feedback de error**: al fallar el envío (error de Supabase o red) se muestra el componente `Modal` propio del proyecto en lugar de `alert()` del navegador.
 - **Nombre**: placeholder "Ej: Julian F.". Email placeholder: "Ejemplo@correo.com".
 - **Navbar**: se reutiliza el componente `Navbar` principal. El `<main>` lleva `pt-20 sm:pt-24` para que el Navbar fijo no tape el formulario.
 - **Espaciado**: separación entre "← Volver al archivo" y el título (`mb-6 sm:mb-8`). Título con mayor margen superior.
 - **Ancho en desktop**: `max-w-md sm:max-w-xl lg:max-w-2xl`, padding interno `p-4 sm:p-6 lg:p-8`.
-- **Pantalla de éxito**: título "¡Gracias!". Botón "Aportar otra palabra" usa `window.location.href` para recargar completamente la página. Botón "Ver el archivo" navega a `/`. Botones con `px-4 sm:px-6 lg:px-8` y separación `gap-4 sm:gap-6 lg:gap-8` en desktop.
-- **Accesibilidad**: `htmlFor` en labels, `aria-invalid` en inputs con error, `role="alert"` en mensajes, `aria-label` en inputs de archivo.
+- **Pantalla de éxito**: título "¡Gracias!". Botón "Aportar otra palabra" usa `window.location.reload()` para recargar completamente la página (funciona en cualquier despliegue sin depender del basename de Vite). Botón "Ver el archivo" navega a `/`. Botones con `px-4 sm:px-6 lg:px-8` y separación `gap-4 sm:gap-6 lg:gap-8` en desktop.
+- **Accesibilidad**: `htmlFor` en labels, `aria-invalid` en inputs con error, `role="alert"` en mensajes, `aria-label` en inputs de archivo; desplegable de barrio con navegación por teclado y estados ARIA.
 
 ## 10. Nueva página `/acercade` (Acerca del archivo)
 

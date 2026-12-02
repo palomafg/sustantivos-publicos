@@ -258,6 +258,13 @@ El panel está protegido por autenticación. Solo el usuario administrador cread
   - Slots fijos con claves estables.
   - Crossfade suave de 500ms con precarga de imagen.
 
+- **Formulario público de carga (`/aportar`)**:
+  - Las categorías visuales se cargan dinámicamente desde Supabase (categorías únicas de palabras aprobadas) + opción "otro" para escribir una categoría nueva.
+  - El barrio debe ser de la lista cerrada de los 24 barrios de CABA (validación al escribir y al enviar).
+  - Validación de imagen: tipo MIME (JPG, PNG, WEBP, GIF) y tamaño máximo de 5 MB.
+  - Feedback de error mediante el componente `Modal` propio del proyecto (sin `alert()` del navegador).
+  - El desplegable de barrio soporta navegación por teclado (flechas, Enter, Escape) con estados ARIA.
+
 ---
 
 ## 📦 Despliegue
