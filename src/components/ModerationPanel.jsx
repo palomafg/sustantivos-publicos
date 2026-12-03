@@ -25,6 +25,7 @@ export function ModerationPanel() {
   const [editingId, setEditingId] = useState(null) // id del registro que se está editando
   const [editingField, setEditingField] = useState(null) // campo que se está editando
   const [editValues, setEditValues] = useState({}) // id -> { sustantivo, barrio, categoria_visual, categoria_otra }
+  const [savingEdit, setSavingEdit] = useState(null) // id del registro que se está guardando
 
   // Verificar sesión de administrador al montar
   useEffect(() => {
@@ -94,16 +95,20 @@ export function ModerationPanel() {
     const values = editValues[id]
     if (!values) return
 
+    setSavingEdit(id)
+
     const updates = {}
-    if (values.sustantivo !== undefined) updates.sustantivo = values.sustantivo.trim()
-    if (values.barrio !== undefined) updates.barrio = values.barrio.trim()
-    if (values.categoria_visual !== undefined) updates.categoria_visual = values.categoria_visual.trim()
-    if (values.categoria_otra !== undefined) updates.categoria_otra = values.categoria_otra.trim() || null
+    if (values.sustantivo != null) updates.sustantivo = values.sustantivo.trim()
+    if (values.barrio != null) updates.barrio = values.barrio.trim()
+    if (values.categoria_visual != null) updates.categoria_visual = values.categoria_visual.trim()
+    if (values.categoria_otra != null) updates.categoria_otra = values.categoria_otra.trim() || null
 
     const { error } = await supabase
       .from('submissions')
       .update(updates)
       .eq('id', id)
+
+    setSavingEdit(null)
 
     if (error) {
       setErrorModal({ title: 'Error al guardar cambios', message: error.message })
@@ -663,9 +668,12 @@ export function ModerationPanel() {
                         <div className="flex justify-center gap-2">
                           <button
                             onClick={() => saveEdit(s.id)}
-                            className="px-3 sm:px-4 py-1.5 sm:py-2 bg-black text-white text-xs sm:text-sm font-medium rounded hover:bg-gray-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                            disabled={savingEdit === s.id}
+                            className={`px-3 sm:px-4 py-1.5 sm:py-2 bg-black text-white text-xs sm:text-sm font-medium rounded hover:bg-gray-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
+                              savingEdit === s.id ? 'bg-gray-400 cursor-not-allowed' : ''
+                            }`}
                           >
-                            Guardar
+                            {savingEdit === s.id ? 'Guardando…' : 'Guardar'}
                           </button>
                           <button
                             onClick={() => {
