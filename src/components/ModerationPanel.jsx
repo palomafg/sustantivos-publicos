@@ -100,8 +100,11 @@ export function ModerationPanel() {
     const updates = {}
     if (values.sustantivo != null) updates.sustantivo = values.sustantivo.trim()
     if (values.barrio != null) updates.barrio = values.barrio.trim()
-    if (values.categoria_visual != null) updates.categoria_visual = values.categoria_visual.trim()
-    if (values.categoria_otra != null) updates.categoria_otra = values.categoria_otra.trim() || null
+    if (values.categoria_visual != null) {
+      updates.categoria_visual = values.categoria_visual.trim()
+      // Al cambiar la categoría principal, limpiar categoria_otra para evitar duplicación
+      updates.categoria_otra = null
+    }
 
     const { error } = await supabase
       .from('submissions')
@@ -593,11 +596,7 @@ export function ModerationPanel() {
                           setEditingField('categoria_visual')
                           setEditValues((prev) => ({
                             ...prev,
-                            [s.id]: {
-                              ...(prev[s.id] || {}),
-                              categoria_visual: s.categoria_visual,
-                              categoria_otra: s.categoria_otra,
-                            },
+                            [s.id]: { ...(prev[s.id] || {}), categoria_visual: s.categoria_visual },
                           }))
                         }}
                       >
