@@ -1,12 +1,11 @@
 import { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { HomeSlot } from './HomeSlot'
+import { SkipLink } from './SkipLink'
 import { supabase } from '../lib/supabase'
 
 const ROTATION_MS = 5000
 const HINT_DELAY_MS = 2000
-
-const SLOT_COUNT = 20
 
 export function Home() {
   const navigate = useNavigate()
@@ -15,6 +14,15 @@ export function Home() {
   const hintRef = useRef(null)
   const [words, setWords] = useState([])
   const [loading, setLoading] = useState(true)
+  const [isMobile, setIsMobile] = useState(window.innerWidth < 768)
+
+  useEffect(() => {
+    const handleResize = () => setIsMobile(window.innerWidth < 768)
+    window.addEventListener('resize', handleResize)
+    return () => window.removeEventListener('resize', handleResize)
+  }, [])
+
+  const SLOT_COUNT = isMobile ? 8 : 20
 
   // Slots fijos: cada uno mantiene una palabra de fondo.
   // Cada 5s se reemplaza solo UNA palabra de un slot al azar (no las 20 de golpe).
@@ -94,9 +102,11 @@ export function Home() {
 
   return (
     <div
+      id="main-content"
       className="relative w-full h-screen select-none bg-white overflow-hidden"
       onClick={handleEnter}
     >
+      <SkipLink />
       {slotWords.map(({ slotId, word }) => (
         <HomeSlot
           key={`home-slot-${slotId}`}

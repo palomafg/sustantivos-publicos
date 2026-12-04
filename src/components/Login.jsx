@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { Navbar } from './Navbar'
+import { SkipLink } from './SkipLink'
 import { supabase } from '../lib/supabase'
 
 export default function Login() {
@@ -31,7 +32,8 @@ export default function Login() {
 
   return (
     <div className="min-h-screen bg-white flex items-center justify-center p-4 sm:p-8">
-      <div className="max-w-md w-full bg-white rounded-lg shadow-lg border border-gray-200 p-6 sm:p-8">
+      <SkipLink />
+      <div id="main-content" className="max-w-md w-full bg-white rounded-lg shadow-lg border border-gray-200 p-6 sm:p-8">
         <Navbar />
 
         <div className="text-center mb-8">

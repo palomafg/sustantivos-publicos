@@ -1,12 +1,15 @@
 import { Link } from 'react-router-dom'
 import { Navbar } from '../components/Navbar'
+import { SkipLink } from '../components/SkipLink'
+import { useEffect } from 'react'
 
 export default function Proyecto() {
   return (
     <div className="min-h-screen relative overflow-hidden">
+      <SkipLink />
       <Navbar />
 
-      <main className="relative pt-32 sm:pt-40 pb-12 sm:pb-16 px-3 sm:px-4 lg:px-6 w-full max-w-none">
+      <main id="main-content" className="relative pt-32 sm:pt-40 pb-12 sm:pb-16 px-3 sm:px-4 lg:px-6 w-full max-w-none">
         <div className="mx-auto max-w-3xl sm:max-w-4xl px-3 sm:px-6">
           <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight mb-6 sm:mb-8 text-black uppercase tracking-[0.05em]">
             Acerca del archivo
@@ -37,7 +40,7 @@ export default function Proyecto() {
           </p>
         </div>
 
-        <footer className="mt-12 sm:mt-16 pt-8 sm:pt-10 border-t border-gray-200 text-gray-500 text-xs sm:text-sm">
+        <footer className="mt-12 sm:mt-16 pt-8 sm:pt-10 border-t border-gray-200 text-gray-600 text-xs sm:text-sm">
           <p>Archivo colectivo de palabras encontradas en la Ciudad Autónoma de Buenos Aires</p>
           <p className="mt-1 text-[10px] sm:text-xs">Paloma González — 2026</p>
         </footer>

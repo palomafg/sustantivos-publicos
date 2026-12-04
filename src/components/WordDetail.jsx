@@ -11,7 +11,7 @@ export function WordDetail({ word, onClose }) {
   if (!word?.sustantivo) {
     return (
       <div className="fixed inset-0 bg-white z-[100] flex flex-col p-4 sm:p-6">
-        <button onClick={handleClose} className="mb-4 text-gray-500 hover:text-gray-900">
+        <button onClick={handleClose} className="mb-4 text-gray-600 hover:text-gray-900">
           ×
         </button>
         <p>Palabra no encontrada</p>
@@ -55,22 +55,22 @@ export function WordDetail({ word, onClose }) {
         {/* Datos */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6 text-xs sm:text-sm mb-6 sm:mb-8">
           <div className="border-l-2 border-gray-300 pl-3 sm:pl-4">
-            <span className="block text-[10px] sm:text-xs uppercase text-gray-400 font-semibold tracking-wider">Barrio</span>
+            <span className="block text-[10px] sm:text-xs uppercase text-gray-600 font-semibold tracking-wider">Barrio</span>
             {word.barrio}
           </div>
           <div className="border-l-2 border-gray-300 pl-3 sm:pl-4">
-            <span className="block text-[10px] sm:text-xs uppercase text-gray-400 font-semibold tracking-wider">Categoria visual</span>
+            <span className="block text-[10px] sm:text-xs uppercase text-gray-600 font-semibold tracking-wider">Categoria visual</span>
             {word.categoriaVisual || '—'}
           </div>
           <div className="border-l-2 border-gray-300 pl-3 sm:pl-4">
-            <span className="block text-[10px] sm:text-xs uppercase text-gray-400 font-semibold tracking-wider">Registrado por</span>
+            <span className="block text-[10px] sm:text-xs uppercase text-gray-600 font-semibold tracking-wider">Registrado por</span>
             {word.nombreQuienSube}
           </div>
         </div>
 
         {/* Footer con link al archivo colectivo */}
         <div className="pt-4 sm:pt-6 border-t border-gray-200">
-          <p className="text-gray-500 text-xs sm:text-sm">
+          <p className="text-gray-600 text-xs sm:text-sm">
             Esta palabra forma parte del <span className="text-black underline underline-offset-2 hover:no-underline cursor-pointer" onClick={() => navigate('/')}>archivo colectivo</span>.
           </p>
         </div>

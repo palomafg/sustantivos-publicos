@@ -96,7 +96,7 @@ export function HomeSlot({ slotId, word }) {
             src={current.fotoUrl}
             alt={current.sustantivo}
             className="w-full h-full object-cover"
-            loading="eager"
+            loading="lazy"
             decoding="async"
           />
         </div>
@@ -120,7 +120,7 @@ export function HomeSlot({ slotId, word }) {
             src={next.fotoUrl}
             alt={next.sustantivo}
             className="w-full h-full object-cover"
-            loading="eager"
+            loading="lazy"
             decoding="async"
           />
         </div>

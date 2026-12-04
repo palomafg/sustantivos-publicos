@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Navbar } from './Navbar'
+import { SkipLink } from './SkipLink'
 import { Modal } from './Modal'
 import { supabase } from '../lib/supabase'
 
@@ -10,6 +11,7 @@ export function ModerationPanel() {
   const [loading, setLoading] = useState(true)
   const [sessionLoading, setSessionLoading] = useState(true)
   const [filterStatus, setFilterStatus] = useState('todos') // 'todos' | 'pending' | 'approved' | 'rejected'
+
   const [imageModal, setImageModal] = useState(null) // { url, alt } | null
   const [deleteModal, setDeleteModal] = useState(null) // id del registro a eliminar | null
   const [errorModal, setErrorModal] = useState(null) // { title, message } | null
@@ -244,22 +246,27 @@ export function ModerationPanel() {
 
   if (sessionLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center pt-20 sm:pt-24">
-        <p className="text-gray-600">Verificando sesión…</p>
+      <div className="min-h-screen flex flex-col items-center justify-center pt-20 sm:pt-24">
+        <p className="text-black font-extrabold tracking-tighter uppercase tracking-[0.05em] text-sm sm:text-base">
+          Verificando sesión…
+        </p>
       </div>
     )
   }
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center pt-20 sm:pt-24">
-        <p className="text-gray-600">Cargando envíos…</p>
+      <div className="min-h-screen flex flex-col items-center justify-center pt-20 sm:pt-24">
+        <p className="text-black font-extrabold tracking-tighter uppercase tracking-[0.05em] text-sm sm:text-base">
+          Cargando envíos…
+        </p>
       </div>
     )
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col">
+    <div id="main-content" className="min-h-screen bg-gray-50 flex flex-col">
+      <SkipLink />
       <Navbar />
 
       <header className="pt-16 sm:pt-20 pb-4 sm:pb-6 border-b border-gray-200 bg-white">
@@ -372,7 +379,7 @@ export function ModerationPanel() {
 
         {filtered.length === 0 && (
           <div className="bg-white p-8 sm:p-12 rounded-lg border border-gray-200 shadow-sm text-center">
-            <p className="text-gray-500 text-sm sm:text-base">
+            <p className="text-gray-600 text-sm sm:text-base">
               {searchTerm
                 ? `No se encontraron envíos que coincidan con "${searchTerm}".`
                 : filterStatus !== 'todos'
@@ -743,7 +750,7 @@ export function ModerationPanel() {
           </div>
         )}
 
-        <footer className="mt-8 sm:mt-12 pt-6 sm:pt-8 border-t border-gray-200 text-gray-500 text-xs sm:text-sm">
+        <footer className="mt-8 sm:mt-12 pt-6 sm:pt-8 border-t border-gray-200 text-gray-600 text-xs sm:text-sm">
           <p>Sustantivos Públicos — Panel de moderación</p>
         </footer>
       </main>

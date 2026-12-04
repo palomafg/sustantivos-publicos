@@ -203,17 +203,7 @@ export function WordCloud({ words, criterion, onSelect }) {
   }, [isVisual, palabrasPorCategoria])
 
   return (
-    <div
-      className="relative w-full select-none bg-gray-50/50"
-      style={{
-        minHeight: '75vh',
-        position: 'relative',
-        overflowX: 'hidden',
-        width: '100vw',
-        left: '50%',
-        transform: 'translateX(-50%)',
-      }}
-    >
+    <div className="relative w-full select-none bg-gray-50/50 min-h-[75vh] overflow-x-hidden">
       {isGrid ? (
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7 gap-1 p-1 w-full">
           {orderedWords.map((word) => (
@@ -229,7 +219,9 @@ export function WordCloud({ words, criterion, onSelect }) {
       ) : isBarrio ? (
         <div className="p-0 w-full">
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7 gap-2 sm:gap-3 w-full">
-            {Object.entries(palabrasPorBarrio).map(([barrio, barrioWords]) => {
+            {Object.entries(palabrasPorBarrio)
+              .sort(([a], [b]) => a.localeCompare(b))
+              .map(([barrio, barrioWords]) => {
               const visibleIds = slotWords[barrio] || barrioWords.slice(0, 15).map((w) => w.id)
               const visibleWords = visibleIds.map((id) => wordById.get(id)).filter(Boolean)
 
@@ -242,7 +234,7 @@ export function WordCloud({ words, criterion, onSelect }) {
                     navigate(`/ubicacion/${barrio.toLowerCase()}`)
                   }}
                 >
-                  <div className="relative w-full h-[120px] sm:h-[160px] flex items-center justify-center overflow-hidden bg-white">
+                  <div className="relative w-full h-[120px] sm:h-[160px] flex items-center justify-center overflow-visible bg-white">
                     {visibleWords.map((word, index) => {
                       const seed = word.id.charCodeAt(0) + word.id.charCodeAt(word.id.length - 1)
                       return (
@@ -255,8 +247,8 @@ export function WordCloud({ words, criterion, onSelect }) {
                       )
                     })}
                   </div>
-                  <div className="mt-1 sm:mt-1 flex justify-center">
-                    <span className="text-[10px] sm:text-xs font-medium uppercase tracking-[0.12em] text-gray-700 leading-none no-underline">
+                  <div className="max-w-[calc(100%-4px)] mt-1 sm:mt-1 text-center overflow-visible mx-auto">
+                    <span className="block overflow-wrap-break-word whitespace-normal text-[10px] sm:text-xs font-medium uppercase tracking-[0.12em] text-gray-700 leading-none no-underline">
                       {barrio}
                     </span>
                   </div>
@@ -268,7 +260,9 @@ export function WordCloud({ words, criterion, onSelect }) {
       ) : isLetra ? (
         <div className="p-0 w-full">
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7 gap-2 sm:gap-3 w-full">
-            {Object.entries(palabrasPorLetra).map(([letra, letraWords]) => {
+            {Object.entries(palabrasPorLetra)
+              .sort(([a], [b]) => a.localeCompare(b))
+              .map(([letra, letraWords]) => {
               const visibleIds = slotWordsLetra[letra] || letraWords.slice(0, 15).map((w) => w.id)
               const visibleWords = visibleIds.map((id) => wordById.get(id)).filter(Boolean)
 
@@ -281,7 +275,7 @@ export function WordCloud({ words, criterion, onSelect }) {
                     navigate(`/a-z/${letra.toLowerCase()}`)
                   }}
                 >
-                  <div className="relative w-full h-[120px] sm:h-[160px] flex items-center justify-center overflow-hidden bg-white">
+                  <div className="relative w-full h-[120px] sm:h-[160px] flex items-center justify-center overflow-visible bg-white">
                     {visibleWords.map((word, index) => {
                       const seed = word.id.charCodeAt(0) + word.id.charCodeAt(word.id.length - 1)
                       return (
@@ -294,8 +288,8 @@ export function WordCloud({ words, criterion, onSelect }) {
                       )
                     })}
                   </div>
-                  <div className="mt-1 sm:mt-1 flex justify-center">
-                    <span className="text-[10px] sm:text-xs font-medium uppercase tracking-[0.12em] text-gray-700 leading-none no-underline">
+                  <div className="max-w-[calc(100%-4px)] mt-1 sm:mt-1 text-center overflow-visible mx-auto">
+                    <span className="block overflow-wrap-break-word whitespace-normal text-[10px] sm:text-xs font-medium uppercase tracking-[0.12em] text-gray-700 leading-none no-underline">
                       {letra}
                     </span>
                   </div>
@@ -307,7 +301,9 @@ export function WordCloud({ words, criterion, onSelect }) {
       ) : isVisual ? (
         <div className="p-0 w-full">
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7 gap-2 sm:gap-3 w-full">
-            {Object.entries(palabrasPorCategoria).map(([categoria, categoriaWords]) => {
+            {Object.entries(palabrasPorCategoria)
+              .sort(([a], [b]) => a.localeCompare(b))
+              .map(([categoria, categoriaWords]) => {
               const visibleIds = slotWordsVisual[categoria] || categoriaWords.slice(0, 15).map((w) => w.id)
               const visibleWords = visibleIds.map((id) => wordById.get(id)).filter(Boolean)
 
@@ -320,7 +316,7 @@ export function WordCloud({ words, criterion, onSelect }) {
                     navigate(`/aspecto/${categoria.toLowerCase()}`)
                   }}
                 >
-                  <div className="relative w-full h-[120px] sm:h-[160px] flex items-center justify-center overflow-hidden bg-white">
+                  <div className="relative w-full h-[120px] sm:h-[160px] flex items-center justify-center overflow-visible bg-white">
                     {visibleWords.map((word, index) => {
                       const seed = word.id.charCodeAt(0) + word.id.charCodeAt(word.id.length - 1)
                       return (
@@ -333,8 +329,8 @@ export function WordCloud({ words, criterion, onSelect }) {
                       )
                     })}
                   </div>
-                  <div className="mt-1 sm:mt-1 flex justify-center">
-                    <span className="text-[10px] sm:text-xs font-medium uppercase tracking-[0.12em] text-gray-700 leading-none no-underline">
+                  <div className="max-w-[calc(100%-4px)] mt-1 sm:mt-1 text-center overflow-visible mx-auto">
+                    <span className="block overflow-wrap-break-word whitespace-normal text-[10px] sm:text-xs font-medium uppercase tracking-[0.12em] text-gray-700 leading-none no-underline">
                       {categoria}
                     </span>
                   </div>
@@ -375,7 +371,7 @@ export function WordCloud({ words, criterion, onSelect }) {
       )}
       {!isGrid && !isBarrio && !isLetra && !isVisual && (
         <div className="absolute bottom-4 sm:bottom-4 left-0 right-0 flex justify-center pointer-events-none">
-          <p className="text-xs sm:text-sm text-gray-400">
+          <p className="text-xs sm:text-sm text-gray-600">
             Hacé clic en cualquier imagen para ver sus datos
           </p>
         </div>

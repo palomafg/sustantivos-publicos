@@ -29,7 +29,7 @@ export function CriterionSelector({ current, onChange }) {
         <button
           key={c.value}
           onClick={() => handleChange(c.value)}
-          className={`px-2 sm:px-3 py-1 sm:py-2 text-xs sm:text-sm font-medium rounded-full border transition-colors ${
+          className={`px-3 sm:px-4 py-2 sm:py-3 text-xs sm:text-sm font-medium rounded-full border transition-colors ${
             current === c.value
               ? 'bg-black text-white border-black'
               : 'bg-white text-gray-600 border-gray-300 hover:border-gray-500'

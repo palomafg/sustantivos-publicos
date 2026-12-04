@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect, useCallback } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { Navbar } from './Navbar'
+import { SkipLink } from './SkipLink'
 import { Modal } from './Modal'
 import { supabase } from '../lib/supabase'
 
@@ -371,9 +372,10 @@ export function UploadForm() {
 
   return (
     <div className="min-h-screen bg-white">
+      <SkipLink />
       <Navbar />
 
-      <main className="max-w-md sm:max-w-xl lg:max-w-2xl mx-auto pt-20 sm:pt-24 pb-8 sm:pb-12 px-3 sm:px-4 lg:px-8">
+      <main id="main-content" className="max-w-md sm:max-w-xl lg:max-w-2xl mx-auto pt-20 sm:pt-24 pb-8 sm:pb-12 px-3 sm:px-4 lg:px-8">
         <div className="bg-white rounded-lg border border-gray-200 shadow-sm p-4 sm:p-6 lg:p-8">
           <div className="mb-8 sm:mb-12">
             <Link
@@ -426,7 +428,7 @@ export function UploadForm() {
                   <button
                     type="button"
                     onClick={() => fileInputCameraRef.current?.click()}
-                    className="flex-1 flex flex-col items-center justify-center gap-2 border border-dashed border-gray-300 rounded-lg px-3 sm:px-4 py-4 sm:py-5 text-sm sm:text-base text-gray-600 hover:border-black hover:text-black transition-colors"
+                    className="lg:hidden flex-1 flex flex-col items-center justify-center gap-2 border border-dashed border-gray-300 rounded-lg px-3 sm:px-4 py-4 sm:py-5 text-sm sm:text-base text-gray-600 hover:border-black hover:text-black transition-colors"
                   >
                     <svg
                       width="20"
@@ -616,9 +618,11 @@ export function UploadForm() {
               </label>
               <div className="flex flex-wrap gap-2">
                 {categoriasLoading ? (
-                  <span className="text-xs text-gray-500">Cargando categorías…</span>
+                  <span className="text-xs text-black font-extrabold tracking-tighter uppercase tracking-[0.05em]">
+                    Cargando categorías…
+                  </span>
                 ) : categoriasDisponibles.length === 0 ? (
-                  <span className="text-xs text-gray-500">No hay categorías disponibles.</span>
+                  <span className="text-xs text-gray-600">No hay categorías disponibles.</span>
                 ) : (
                   <>
                     {categoriasDisponibles.map((cat) => {
@@ -736,7 +740,7 @@ export function UploadForm() {
                   htmlFor="email"
                   className="block text-xs sm:text-sm font-medium text-gray-700 mb-1 sm:mb-2"
                 >
-                  Email <span className="text-gray-400 text-xs">(opcional)</span>
+                  Email <span className="text-gray-600 text-xs">(opcional)</span>
                 </label>
                 <input
                   id="email"
