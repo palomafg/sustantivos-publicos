@@ -6,7 +6,7 @@ Plataforma web interactiva y participativa para archivar palabras encontradas en
 ## Stack
 - **Frontend**: React 18 + Vite + Tailwind CSS.
 - **Backend/BD**: Supabase (PostgreSQL + Storage + Auth).
-- **Despliegue frontend**: Netlify (recomendado) o GitHub Pages.
+- **Despliegue frontend**: GitHub Pages.
 - **Librería Supabase**: `@supabase/supabase-js`.
 
 ## Variables de entorno (`.env`)

@@ -197,5 +197,5 @@ El `current` se fija según la vista:
 - **Build**: compila correctamente con `npm run build` (51 módulos transformados, sin errores).
 - **Vite config**: `base: '/sustantivos-publicos/'`, `outDir: 'docs'`.
 - **Postbuild**: copia `public/404.html` a `docs/404.html` para rutas profundas en GitHub Pages.
-- **Despliegue recomendado**: Netlify con variables de entorno `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` configuradas en Site settings → Environment variables.
+- **Despliegue recomendado**: GitHub Pages con variables de entorno `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` configuradas en la plataforma de despliegue.
 - **Directorio de publicación**: `docs`.

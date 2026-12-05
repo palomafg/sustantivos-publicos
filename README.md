@@ -26,7 +26,7 @@ Proyecto desarrollado por Paloma González, Licenciatura en Artes Electrónicas,
 
 - Node.js instalado (versión 18 o superior)
 - Una cuenta en [Supabase](https://supabase.com)
-- Una cuenta en [Netlify](https://netlify.com) (opcional, para despliegue)
+- Una cuenta en GitHub (para despliegue en GitHub Pages)
 
 ### Instalación local
 
@@ -50,7 +50,7 @@ VITE_SUPABASE_URL=https://tu-proyecto.supabase.co
 VITE_SUPABASE_ANON_KEY=tu-anon-key-aqui
 ```
 
-> ⚠️ **Importante**: El archivo `.env` no se sube a GitHub. Configurá las variables de entorno en Netlify para el despliegue en producción.
+> ⚠️ **Importante**: El archivo `.env` no se sube a GitHub. Configurá las variables de entorno en la plataforma de despliegue para el despliegue en producción.
 
 5. Ejecutá el servidor de desarrollo:
 
@@ -71,7 +71,7 @@ npm run dev
 | Almacenamiento de imágenes | Supabase Storage |
 | Autenticación | Supabase Auth (email + contraseña) |
 | Ruteo | React Router DOM |
-| Despliegue | Netlify (recomendado) o GitHub Pages |
+| Despliegue | GitHub Pages |
 
 ---
 
@@ -270,27 +270,19 @@ El panel está protegido por autenticación. Solo el usuario administrador cread
 
 ## 📦 Despliegue
 
-### Opción A: Netlify (recomendado)
+### Despliegue en GitHub Pages
 
-1. Subí tu código a GitHub.
-2. Ve a [netlify.com](https://netlify.com) y conectá tu cuenta de GitHub.
-3. Importá el repositorio `sustantivos-publicos`.
-4. Configuración de build:
-   - **Build command**: `npm run build`
-   - **Publish directory**: `docs`
-5. En **Site settings → Environment variables**, agregá:
-   - `VITE_SUPABASE_URL` = tu URL de Supabase
-   - `VITE_SUPABASE_ANON_KEY` = tu anon key
-6. Hacé clic en **Deploy site**.
-
-### Opción B: GitHub Pages
-
-El proyecto ya incluye configuración para GitHub Pages (`docs/404.html` para rutas profundas).
+El proyecto está configurado para desplegarse en GitHub Pages utilizando la carpeta `/docs` como origen de publicación.
 
 1. Subí tu código a GitHub.
 2. En la configuración del repositorio, ve a **Pages**.
-3. Seleccioná la carpeta `/docs` como origen.
+3. Seleccioná la carpeta `/docs` como origen de despliegue.
 4. Guardá y esperá el despliegue.
+5. En **Settings → Secrets and variables → Actions** (o en la configuración de Pages), agregá las variables de entorno:
+   - `VITE_SUPABASE_URL` = tu URL de Supabase
+   - `VITE_SUPABASE_ANON_KEY` = tu anon key
+
+El proyecto ya incluye `docs/404.html` como copia de `docs/index.html` y un script `postbuild` en `package.json` que lo regenera tras cada `npm run build`. Esto permite acceder directo a rutas profundas como `/todos`, `/ubicacion`, `/ubicacion/:barrio`, `/a-z`, `/a-z/:letra`, `/aspecto`, `/aspecto/:categoria` sin error 404.
 
 ---
 

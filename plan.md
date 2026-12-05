@@ -11,7 +11,7 @@ Plataforma web interactiva y participativa que convierte un archivo personal de 
 - **Base de datos**: PostgreSQL (Supabase) con tabla `submissions`.
 - **Almacenamiento de imágenes**: Supabase Storage (bucket público `fotos-palabras`).
 - **Autenticación**: Supabase Auth (email + contraseña).
-- **Despliegue**: Netlify para el frontend, backend en Supabase.
+- **Despliegue**: GitHub Pages para el frontend, backend en Supabase.
 
 ### Variables de entorno (`.env`)
 El archivo `.env` NO se sube a GitHub. Crearlo en la raíz del proyecto:
@@ -85,7 +85,7 @@ Políticas de seguridad (RLS):
 ### Decisiones de despliegue y persistencia
 - **Orden aleatorio persistente para "Todos"**: en `WordCloud.jsx` el orden aleatorio de la grilla "Todos" se genera una sola vez y se guarda en `localStorage` bajo la clave `sustantivos-orden-todos`. Persiste hasta que el usuario borre la memoria del navegador. Al montar `Archivo.jsx` se limpia este `localStorage` para regenerar el orden con datos actuales de Supabase.
 - **Rutas profundas en GitHub Pages**: se agregó `docs/404.html` como copia de `docs/index.html` y un script `postbuild` en `package.json` que lo regenera tras cada `npm run build`. Esto permite acceder directo a rutas como `/todos`, `/ubicacion`, `/ubicacion/:barrio`, `/a-z`, `/a-z/:letra`, `/aspecto`, `/aspecto/:categoria` sin error 404.
-- **Despliegue**: Netlify para el frontend, backend en Supabase.
+- **Despliegue**: GitHub Pages para el frontend, backend en Supabase.
 
 ### Optimizaciones móviles aplicadas (rendimiento en celular)
 Se detectó que el navegador crasheaba en mobile al cargar `/ubicacion` y la Home por exceso de imágenes en el DOM y animaciones simultáneas. Se aplicaron:
@@ -139,7 +139,7 @@ Se detectó que el navegador crasheaba en mobile al cargar `/ubicacion` y la Hom
 - [ ] Decidir si hiper-imágenes se generan en cliente o servidor.
 - [ ] Establecer tamaño/formato de fotos.
 - [ ] Incentivo de navegación (formulario obligatorio tras tiempo).
-- [ ] Notificaciones por email al aprobar/rechazar (opcional, requiere Edge Function o Netlify Function).
+- [ ] Notificaciones por email al aprobar/rechazar (opcional, requiere Edge Function o función serverless).
 
 ## 5. Riesgos y mitigaciones
 - **Rendimiento en móvil con cientos de imágenes**: usar virtualización, limitar simultáneos, WebP. **Mitigación aplicada**: limitar a 15 palabras por barrio, rotar una a la vez cada 5s, slots fijos, crossfade con precarga, `LazyImage` sin src undefined.
