@@ -162,7 +162,7 @@ Tabla `submissions` creada en Supabase con las siguientes columnas:
 - **Enlace en Navbar**: "Acerca del archivo" como tercer ítem del menú, entre "Aportá una palabra" y "Moderar". Orden final del navbar: Archivo → Aportá una palabra → Acerca del archivo → Moderar.
 - **Contenido de la página**: Título "Acerca del archivo" seguido del texto completo del proyecto (archivo abierto sobre información escrita en la vía pública, pregunta de origen, recorridos por Buenos Aires, sustantivos como categorías, comunicación unidireccional, materialidad tipográfica, órdenes del archivo, hiper-imágenes, archivo colectivo con QR y moderación, crédito a Paloma González, Licenciatura en Artes Electrónicas, UNTREF 2026).
 - **Estilo visual**: mismo diseño suizo/editorial del resto de la web (fuente Inter, negro, mayúsculas con tracking, footer idéntico).
-- **Build**: compila correctamente con `npm run build` (51 módulos transformados, sin errores).
+- **Build**: compila correctamente con `npm run build` (97 módulos transformados, sin errores).
 
 ## Decisiones de sesión — Mejoras del panel de moderación (`/moderar`)
 

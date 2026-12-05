@@ -304,6 +304,16 @@ El proyecto ya incluye configuración para GitHub Pages (`docs/404.html` para ru
 
 ---
 
+## 📊 Estado del proyecto
+
+- ✅ **Código completo y funcional**: todas las rutas y componentes implementados.
+- ✅ **Build exitoso**: `npm run build` compila sin errores (carpeta `docs/`).
+- ✅ **Desplegado en GitHub Pages**: origen de publicación = carpeta `/docs`.
+- ✅ **Supabase conectado**: backend, base de datos, storage y autenticación operativos.
+- ✅ **Probado**: formulario de carga (`/aportar`) y panel de moderación (`/moderar`) verificados.
+
+---
+
 ## 📄 Licencia
 
 Este proyecto es parte del TP Final de Tecnologías Hipermediales, UNTREF 2026.

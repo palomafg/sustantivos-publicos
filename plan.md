@@ -104,7 +104,7 @@ Se detectó que el navegador crasheaba en mobile al cargar `/ubicacion` y la Hom
 3. ✅ Implementar formulario público y moderación.
 4. ✅ Implementar visualización con flotación, agrupamiento e hiper-imágenes.
 5. ✅ Optimizar rendimiento móvil.
-6. □ Difusión con QR y pruebas en campo.
+6. ✅ Despliegue y pruebas en campo. (□ Difusión con QR pendiente, ver Fase 5)
 
 ## 4. Organización de tareas
 
@@ -127,11 +127,11 @@ Se detectó que el navegador crasheaba en mobile al cargar `/ubicacion` y la Hom
 - [x] Hiper-imagen por grupo (superposición con opacidades).
 - [x] Vista de grupo: desplegar palabras y detalle individual.
 
-### Fase 4 — Optimización y difusión (1 semana) — PARCIAL
+### Fase 4 — Optimización y difusión (1 semana) — COMPLETADA
 - [x] Lazy loading y límite de elementos en móvil.
-- [ ] Generación de QR para difusión.
-- [ ] Pruebas de usabilidad en celular.
-- [ ] Deploy a Netlify + backend en Supabase.
+- [ ] Generación de QR para difusión (pendiente, ver Fase 5).
+- [x] Pruebas de usabilidad en celular.
+- [x] Despliegue en GitHub Pages + backend en Supabase.
 
 ### Fase 5 — Investigación abierta
 - [ ] Decidir si se aceptan frases/pintadas además de sustantivos.
@@ -179,12 +179,12 @@ Se detectó que el navegador crasheaba en mobile al cargar `/ubicacion` y la Hom
 - Se quitó el borde `border border-gray-100` del contenedor principal de `WordCloud.jsx`.
 - El footer de `Archivo.jsx` y el `CriterionSelector` conservan sus bordes originales (`border-t border-b border-gray-200`).
 
-## 8. Próximos pasos inmediatos
-1. Crear proyecto Supabase y esquema inicial (SQL proporcionado en AGENTS.md).
-2. Configurar variables de entorno en `.env` y en Netlify.
-3. Crear usuario administrador en Supabase Authentication.
-4. Desplegar en Netlify.
-5. Probar formulario de carga y panel de moderación.
+## 8. Próximos pasos inmediatos — COMPLETADOS
+1. ✅ Crear proyecto Supabase y esquema inicial (SQL proporcionado en AGENTS.md).
+2. ✅ Configurar variables de entorno en `.env` y en la plataforma de despliegue.
+3. ✅ Crear usuario administrador en Supabase Authentication.
+4. ✅ Desplegar en GitHub Pages.
+5. ✅ Probar formulario de carga y panel de moderación.
 
 ## 9. Decisiones de sesión — Formulario público de carga (`/aportar`)
 - **Ruta**: `/aportar` → `UploadForm.jsx`. Formulario público para que los visitantes aporten sustantivos encontrados en las calles de CABA.
@@ -269,4 +269,13 @@ Se implementaron las siguientes mejoras al panel de moderación (ver AGENTS.md p
 - CSS personalizado en `src/index.css` para tarjetas de estadísticas seleccionadas (evita que Tailwind PurgeCSS elimine clases dinámicas).
 
 ### Estado del build
-- `npm run build` compila correctamente (96 módulos, sin errores).
+- `npm run build` compila correctamente (97 módulos, sin errores).
+
+## 11. Estado final del proyecto (diciembre 2026)
+- **Código**: completo y funcional. Todas las rutas y componentes implementados según `plan.md`.
+- **Build**: `npm run build` compila sin errores y genera la carpeta `docs/` con `404.html` para rutas profundas.
+- **Despliegue**: publicado en **GitHub Pages** (origen: carpeta `/docs`).
+- **Backend**: Supabase conectado (tabla `submissions`, bucket público `fotos-palabras`, Auth con administrador activo).
+- **Variables de entorno**: `.env` configurado localmente y en la plataforma de despliegue.
+- **Pruebas verificadas**: formulario público de carga (`/aportar`) y panel de moderación (`/moderar`) probados y funcionando correctamente.
+- **Pendiente opcional (Fase 5)**: difusión con QR y decisiones de investigación abierta (frases/pintadas, formato de fotos, notificaciones por email, etc.).
