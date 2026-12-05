@@ -40,6 +40,76 @@ const BARRIOS_CABA = [
 const MAX_FILE_SIZE = 5 * 1024 * 1024 // 5 MB
 const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif']
 
+/* Límite máximo de caracteres para el sustantivo */
+const MAX_SUSTANTIVO_CHARS = 50
+
+/* Configuración de compresión de imágenes (lado del cliente) */
+const MAX_IMAGE_DIMENSION = 1600 // ancho/alto máximo en píxeles
+const IMAGE_QUALITY = 0.7 // calidad JPEG (0 a 1)
+
+/* ------------------------------------------------------------------ */
+/*  Compresión de imágenes del lado del cliente                       */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Comprime una imagen escalándola a un tamaño máximo y convirtiéndola a JPEG
+ * con la calidad indicada. Devuelve un File comprimido.
+ */
+const comprimirImagen = (
+  file,
+  maxWidth = MAX_IMAGE_DIMENSION,
+  maxHeight = MAX_IMAGE_DIMENSION,
+  quality = IMAGE_QUALITY
+) => {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.readAsDataURL(file)
+    reader.onload = (event) => {
+      const img = new Image()
+      img.src = event.target.result
+      img.onload = () => {
+        const canvas = document.createElement('canvas')
+        let width = img.width
+        let height = img.height
+
+        // Escalar manteniendo proporción si supera el máximo
+        if (width > maxWidth) {
+          height = Math.round(height * (maxWidth / width))
+          width = maxWidth
+        }
+        if (height > maxHeight) {
+          width = Math.round(width * (maxHeight / height))
+          height = maxHeight
+        }
+
+        canvas.width = width
+        canvas.height = height
+
+        const ctx = canvas.getContext('2d')
+        ctx.drawImage(img, 0, 0, width, height)
+
+        canvas.toBlob(
+          (blob) => {
+            if (!blob) {
+              reject(new Error('No se pudo comprimir la imagen'))
+              return
+            }
+            const compressedFile = new File([blob], file.name, {
+              type: 'image/jpeg',
+              lastModified: Date.now(),
+            })
+            resolve(compressedFile)
+          },
+          'image/jpeg',
+          quality
+        )
+      }
+      img.onerror = () => reject(new Error('Error al leer la imagen'))
+    }
+    reader.onerror = () => reject(new Error('Error al leer el archivo'))
+  })
+}
+
 /* ------------------------------------------------------------------ */
 /*  Pantalla de éxito                                                 */
 /* ------------------------------------------------------------------ */
@@ -126,8 +196,12 @@ export function UploadForm() {
       newErrors.foto = 'Seleccioná una foto de la palabra'
     }
 
-    if (!form.sustantivo.trim()) {
+    const sustantivoTrim = form.sustantivo.trim()
+
+    if (!sustantivoTrim) {
       newErrors.sustantivo = 'Ingresá el sustantivo'
+    } else if (sustantivoTrim.length > MAX_SUSTANTIVO_CHARS) {
+      newErrors.sustantivo = `Máximo ${MAX_SUSTANTIVO_CHARS} caracteres`
     }
 
     if (!form.barrio) {
@@ -271,7 +345,7 @@ export function UploadForm() {
   /*  Archivo                                                           */
   /* ------------------------------------------------------------------ */
 
-  const handleFileChange = (e) => {
+  const handleFileChange = async (e) => {
     const f = e.target.files[0]
     if (f) {
       if (!ALLOWED_IMAGE_TYPES.includes(f.type)) {
@@ -288,9 +362,20 @@ export function UploadForm() {
         }))
         return
       }
-      setPreview(URL.createObjectURL(f))
-      setPreviewFile(f)
-      clearError('foto')
+
+      // Comprimir la imagen del lado del cliente antes de guardar
+      try {
+        const compressedFile = await comprimirImagen(f)
+        setPreview(URL.createObjectURL(compressedFile))
+        setPreviewFile(compressedFile)
+        clearError('foto')
+      } catch (err) {
+        console.error('Error al comprimir imagen:', err)
+        setErrors((prev) => ({
+          ...prev,
+          foto: 'Error al procesar la imagen. Intentalo de nuevo.',
+        }))
+      }
     }
   }
 
@@ -513,6 +598,7 @@ export function UploadForm() {
                   clearError('sustantivo')
                 }}
                 placeholder="Ej: casa"
+                maxLength={MAX_SUSTANTIVO_CHARS}
                 className={`w-full border rounded-lg px-3 sm:px-4 py-2 sm:py-3 text-sm focus:ring-2 focus:ring-black focus:border-black outline-none ${
                   errors.sustantivo
                     ? 'border-red-500 focus:ring-red-500 focus:border-red-500'
@@ -522,6 +608,9 @@ export function UploadForm() {
                 aria-invalid={!!errors.sustantivo}
                 aria-describedby={errors.sustantivo ? 'error-sustantivo' : undefined}
               />
+              <p className="text-xs text-gray-400 text-right mt-1">
+                {form.sustantivo.length} / {MAX_SUSTANTIVO_CHARS}
+              </p>
               {errors.sustantivo && (
                 <p id="error-sustantivo" className="text-xs text-red-500 mt-1" role="alert">
                   {errors.sustantivo}
